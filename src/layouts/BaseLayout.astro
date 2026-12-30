@@ -51,8 +51,8 @@ const currentPath = Astro.url.pathname
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-top: 24px;
-    padding-bottom: 24px;
+    padding-top: 20px;
+    padding-bottom: 20px;
     border-bottom: 1px solid var(--color-border);
     margin-bottom: 40px;
   }
@@ -60,29 +60,35 @@ const currentPath = Astro.url.pathname
   .brand {
     color: var(--color-fg);
     font-weight: 700;
-    font-size: 1.1rem;
+    letter-spacing: -0.01em;
   }
 
   nav {
     display: flex;
-    gap: 16px;
+    gap: 22px;
+    font-size: 0.9rem;
   }
 
   .nav-link {
     color: var(--color-muted);
   }
 
+  .nav-link:hover {
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
   .nav-link.active {
     color: var(--color-fg);
-    font-weight: 600;
   }
 
   .site-footer {
-    margin-top: 64px;
-    padding-bottom: 32px;
-    color: var(--color-muted);
-    font-size: 0.875rem;
+    margin-top: 72px;
+    padding-top: 20px;
+    padding-bottom: 28px;
     border-top: 1px solid var(--color-border);
-    padding-top: 24px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-faint);
   }
 </style>
