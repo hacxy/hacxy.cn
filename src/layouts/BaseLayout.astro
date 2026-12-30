@@ -4,9 +4,11 @@ import '../styles/global.css'
 interface Props {
   title: string
   description?: string
+  /** 双栏首页等宽版面使用 880px 行宽 */
+  wide?: boolean
 }
 
-const { title, description = 'Hacxy 的个人站点' } = Astro.props
+const { title, description = 'Hacxy 的个人站点', wide = false } = Astro.props
 const navItems = [
   { href: '/', label: '首页' },
   { href: '/blog', label: '博客' },
@@ -37,7 +39,7 @@ const currentPath = Astro.url.pathname
         ))}
       </nav>
     </header>
-    <main class="container">
+    <main class:list={['container', { wide }]}>
       <slot />
     </main>
     <footer class="container site-footer">
@@ -80,6 +82,10 @@ const currentPath = Astro.url.pathname
 
   .nav-link.active {
     color: var(--color-fg);
+  }
+
+  .wide {
+    max-width: 880px;
   }
 
   .site-footer {

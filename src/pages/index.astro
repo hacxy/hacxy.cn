@@ -9,10 +9,12 @@ const recentPosts = posts.slice(0, 3)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 ---
 
-<BaseLayout title="首页">
+<BaseLayout title="首页" wide>
   <div class="home">
     <aside class="rail">
-      <img class="avatar" src="/images/avatar.png" alt="Hacxy 的头像" width="96" height="96" />
+      <div class="portrait">
+        <img src="/images/avatar.webp" alt="Hacxy 的头像" width="192" height="192" />
+      </div>
       <div class="rail-id">
         <h1>Hacxy</h1>
         <p class="tagline">全栈开发者 · 开源项目作者</p>
@@ -55,21 +57,39 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
   /* 与 BaseLayout 头部的 margin-bottom: 40px 合起来 = 距分隔线 56px */
   .home {
     display: grid;
-    grid-template-columns: 168px minmax(0, 1fr);
-    gap: 40px;
+    grid-template-columns: 208px minmax(0, 1fr);
+    gap: 48px;
     padding-top: 16px;
   }
 
   .rail {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
   }
 
-  .avatar {
+  .portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 192px;
+    height: 192px;
+  }
+
+  /* 头像背后的暖色辉光，呼应头像本身的黄色底 */
+  .portrait::before {
+    content: '';
+    position: absolute;
+    inset: -34px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0) 68%);
+  }
+
+  .portrait img {
+    position: relative;
     display: block;
-    width: 96px;
-    height: 96px;
+    width: 192px;
+    height: 192px;
     border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--color-border);
@@ -77,24 +97,24 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
   h1 {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: 1.5rem;
     font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
   }
 
   .tagline {
-    margin: 4px 0 0;
-    font-size: 0.85rem;
+    margin: 6px 0 0;
+    font-size: 0.88rem;
     line-height: 1.55;
     color: var(--color-muted);
   }
 
   .social {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 18px 0 0;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin: 20px 0 0;
     font-family: var(--font-mono);
     font-size: 0.78rem;
   }
@@ -129,7 +149,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     grid-template-columns: 2.1rem minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 12px;
-    padding: 16px 0;
+    padding: 18px 0;
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -141,7 +161,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
   }
 
   .post-link {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 500;
     color: var(--color-fg);
   }
@@ -160,7 +180,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
   .more {
     display: inline-block;
-    margin-top: 18px;
+    margin-top: 20px;
     font-family: var(--font-mono);
     font-size: 0.8rem;
   }
@@ -175,6 +195,17 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     .rail {
       flex-direction: row;
       align-items: center;
+      gap: 16px;
+    }
+
+    .portrait,
+    .portrait img {
+      width: 120px;
+      height: 120px;
+    }
+
+    .portrait::before {
+      inset: -18px;
     }
 
     .social {
