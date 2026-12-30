@@ -1,19 +1,9 @@
 {
-  "extends": "@hacxy/tsconfig/react.json",
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
   "compilerOptions": {
-    "target": "ES2020",
-    "useDefineForClassFields": true,
-    "allowImportingTsExtensions": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-    "verbatimModuleSyntax": false,
-    "noUncheckedIndexedAccess": false,
-    "paths": {
-      "virtual:blog-config": ["./virtual.d.ts"],
-      "virtual:blog-posts": ["./virtual.d.ts"],
-      "virtual:github-projects": ["./virtual.d.ts"],
-      "virtual:blog-pages": ["./virtual.d.ts"]
-    }
-  },
-  "include": ["src", "test", "virtual.d.ts", "vite.config.ts", "vitest.config.ts", "blog.config.ts"]
+    "jsx": "react-jsx",
+    "jsxImportSource": "react"
+  }
 }

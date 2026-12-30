@@ -154,3 +154,6 @@ blob-report/
 .pi/afk/*
 !.pi/afk/config.json
 # <<< afk end >>>
+
+# Astro
+.astro/

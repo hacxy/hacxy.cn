@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content'
+import Counter from '../components/Counter'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+)
+const recentPosts = posts.slice(0, 3)
+---
+
+<BaseLayout title="首页">
+  <section class="hero">
+    <h1>Hacxy</h1>
+    <p>全栈开发者 · 开源项目作者</p>
+  </section>
+
+  <section>
+    <h2>最近文章</h2>
+    <ul class="post-list">
+      {recentPosts.map((post) => (
+        <li>
+          <a href={`/blog/${post.id}`}>{post.data.title}</a>
+          <time datetime={post.data.date.toISOString()}>
+            {post.data.date.toISOString().slice(0, 10)}
+          </time>
+        </li>
+      ))}
+    </ul>
+    <p>
+      <a href="/blog">查看全部文章 →</a>
+    </p>
+  </section>
+
+  <section>
+    <h2>React 岛示例</h2>
+    <Counter client:load />
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    margin-bottom: 48px;
+  }
+
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  h2 {
+    font-size: 1.2rem;
+    margin: 0 0 16px;
+  }
+
+  section {
+    margin-bottom: 40px;
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .post-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .post-list time {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+</style>
