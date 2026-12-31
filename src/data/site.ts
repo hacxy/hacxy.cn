@@ -21,9 +21,9 @@ const siteSchema = z.object({
 const rawSite = siteSchema.parse({
   profile: {
     name: 'Hacxy',
-    role: '全栈开发者 · 开源项目作者',
+    role: '开源项目作者 · 视频内容创作者',
     intro:
-      '你好，我是 Hacxy，一名全栈开发者与开源项目作者。这里记录我关于 Web 开发、开源与工具链的思考与实践。',
+      'Hi👋，我是 Hacxy，一名热爱创作的开源项目作者，同时我也会分享一些 AI 工具使用经验和开发经验相关的视频。',
     avatar: '/images/avatar.webp',
   },
   contacts: [
