@@ -11,7 +11,7 @@ interface Props {
   wide?: boolean
 }
 
-const { title, description = `${site.profile.name} 的个人站点`, wide = false } = Astro.props
+const { title, description = site.title, wide = false } = Astro.props
 const navItems = [
   { href: '/', label: '首页', icon: 'lucide:house' },
   { href: '/posts', label: '文章', icon: 'lucide:file-text' },
@@ -25,7 +25,7 @@ const isActive = (href: string) =>
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={site.language}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

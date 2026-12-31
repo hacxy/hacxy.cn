@@ -47,6 +47,8 @@ const rawSite = siteSchema.parse({
 })
 
 export const site = {
+  title: `${rawSite.profile.name} 的个人站点`,
+  language: 'zh-CN',
   profile: rawSite.profile,
   contacts: rawSite.contacts.map((contact) => ({
     ...contact,

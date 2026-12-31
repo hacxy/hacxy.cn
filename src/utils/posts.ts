@@ -2,6 +2,9 @@ import type { CollectionEntry } from 'astro:content'
 
 export type Post = CollectionEntry<'blog'>
 
+/** 文章页地址：`/posts/<slug>` */
+export const postHref = (post: Post) => `/posts/${post.id}`
+
 /**
  * 读取文章标题：正文开头的一级标题（`# 标题`）。
  * 标题只写在 Markdown 正文里，frontmatter 不再重复声明。

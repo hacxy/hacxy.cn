@@ -1,6 +1,6 @@
 ---
 import type { Post } from '../utils/posts'
-import { postTitle } from '../utils/posts'
+import { postHref, postTitle } from '../utils/posts'
 import { normalizeTag, tagHref } from '../utils/tags'
 
 interface Props {
@@ -16,7 +16,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     <li>
       <div class="post-row">
         <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
-        <a class="post-title" href={`/posts/${post.id}`}>
+        <a class="post-title" href={postHref(post)}>
           {postTitle(post)}
           {i === 0 && <span class="badge">最新</span>}
         </a>
