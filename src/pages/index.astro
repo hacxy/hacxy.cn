@@ -286,10 +286,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
   .post-title {
     grid-area: title;
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    gap: 8px;
+    min-width: 0;
     font-size: 1rem;
     line-height: 1.5;
     font-weight: 600;
@@ -312,6 +309,10 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
   }
 
   .badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    vertical-align: middle;
     padding: 1px 7px;
     border: 1px solid var(--color-border);
     border-radius: 999px;
@@ -430,22 +431,9 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     }
 
     .post-row {
-      grid-template-columns: 1.6rem minmax(0, 1fr);
-      grid-template-areas:
-        'idx title'
-        'idx desc'
-        'idx tags'
-        'idx time';
-      row-gap: 2px;
-    }
-
-    .post-tags,
-    .post-row time {
-      justify-self: start;
-    }
-
-    .post-tags {
-      justify-content: flex-start;
+      grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+      column-gap: 8px;
+      padding: 8px 0;
     }
   }
 </style>
