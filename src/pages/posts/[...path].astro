@@ -35,11 +35,6 @@ const title = postTitle(post)
   description={post.data.description}
   layout={seriesTree ? 'series' : 'default'}
 >
-  {seriesTree && (
-    <Fragment slot="header-leading">
-      <SeriesTrigger />
-    </Fragment>
-  )}
   <div class={seriesTree ? 'series-page' : undefined}>
     {seriesTree && (
       <aside class="series-sidebar" aria-label="系列导航">
@@ -68,7 +63,12 @@ const title = postTitle(post)
       <PostNav adjacent={adjacent} />
     </article>
   </div>
-  {seriesTree && <SeriesDrawer tree={seriesTree} currentId={post.id} />}
+  {seriesTree && (
+    <>
+      <SeriesTrigger />
+      <SeriesDrawer tree={seriesTree} currentId={post.id} />
+    </>
+  )}
 </BaseLayout>
 
 <style>
@@ -134,7 +134,7 @@ const title = postTitle(post)
   /*
    * 系列导航的 960px/961px 断点在三处耦合，改动需同步：
    * 1. 本规则隐藏桌面侧边栏；
-   * 2. SeriesTrigger.astro 的 max-width: 960px 规则显示顶栏系列按钮；
+   * 2. SeriesTrigger.astro 的 max-width: 960px 规则显示左下角悬浮系列按钮；
    * 3. SeriesDrawer.astro 样式的 min-width: 961px 规则隐藏抽屉，脚本里的
    *    matchMedia('(min-width: 961px)') 在拉宽时自动关闭抽屉。
    */
