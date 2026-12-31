@@ -84,13 +84,15 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
                     {postTitle(post)}
                     {i === 0 && <span class="badge">最新</span>}
                   </a>
-                  <span class="post-desc">{post.data.description}</span>
-                  <span class="post-tags">
-                    {post.data.tags.map((tag) => (
-                      <a class="post-tag" href={tagHref(tag)}>
-                        #{normalizeTag(tag)}
-                      </a>
-                    ))}
+                  <span class="post-meta">
+                    <span class="post-desc">{post.data.description}</span>
+                    <span class="post-tags">
+                      {post.data.tags.map((tag) => (
+                        <a class="post-tag" href={tagHref(tag)}>
+                          #{normalizeTag(tag)}
+                        </a>
+                      ))}
+                    </span>
                   </span>
                 </span>
                 <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
@@ -225,7 +227,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     display: flex;
     align-items: baseline;
     gap: 12px;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
   }
 
   h2 {
@@ -264,9 +266,9 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     position: relative;
     display: grid;
     grid-template-columns: 2rem minmax(0, 1fr) auto;
-    gap: 14px;
-    align-items: start;
-    padding: 16px 0;
+    gap: 12px;
+    align-items: baseline;
+    padding: 9px 0;
     color: inherit;
   }
 
@@ -278,20 +280,21 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     font-family: var(--font-mono);
     font-size: 0.72rem;
     color: var(--color-faint);
-    padding-top: 3px;
   }
 
   .post-main {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 1px;
+    min-width: 0;
   }
 
   .post-title {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 1.02rem;
+    font-size: 1rem;
+    line-height: 1.5;
     font-weight: 600;
     color: inherit;
     transition: color 0.15s ease;
@@ -321,17 +324,32 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     color: var(--color-muted);
   }
 
+  .post-meta {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 10px;
+    row-gap: 2px;
+    min-width: 0;
+  }
+
   .post-desc {
-    font-size: 0.86rem;
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.84rem;
     color: var(--color-muted);
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
   .post-tags {
     position: relative;
     z-index: 1;
+    flex: 0 0 auto;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     color: var(--color-faint);
@@ -353,7 +371,6 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     color: var(--color-faint);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    padding-top: 3px;
   }
 
   @media (max-width: 760px) {
@@ -422,11 +439,11 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
     .post-row {
       grid-template-columns: 1.6rem minmax(0, 1fr);
+      row-gap: 2px;
     }
 
     .post-row time {
       grid-column: 2;
-      padding-top: 0;
     }
   }
 </style>
