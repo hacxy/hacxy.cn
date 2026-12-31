@@ -120,6 +120,17 @@ const title = postTitle(post)
     margin: 32px 0 12px;
   }
 
+  /* 正文图片尺寸约束：不超过正文宽度与 60vh、保持比例、不放大、水平居中（含链接包裹的图片） */
+  .prose :global(img) {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    margin-inline: auto;
+  }
+
   .prose :global(pre) {
     padding: 16px;
     border-radius: 8px;
