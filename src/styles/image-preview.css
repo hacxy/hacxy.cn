@@ -1,0 +1,48 @@
+/* 仅文章详情页正文图片预览：渐进增强，脚本仅在文章详情页加载 */
+
+.prose img[data-image-preview='true'] {
+  cursor: zoom-in;
+}
+
+.prose img[data-image-preview='true']:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.pswp {
+  /* 高于站点顶栏 / 品牌标记 / 抽屉蒙层（见 global.css 层级约定） */
+  --pswp-root-z-index: 100;
+  --pswp-bg: var(--color-bg);
+  --pswp-icon-color: var(--color-fg);
+  --pswp-icon-color-secondary: var(--color-faint);
+  font-family: var(--font-mono);
+}
+
+/* 右上角关闭按钮：极简暗色，文字 × */
+.pswp .pswp__button--image-preview-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 20;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  line-height: 1;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.pswp .pswp__button--image-preview-close:hover,
+.pswp .pswp__button--image-preview-close:focus-visible {
+  color: var(--color-accent);
+  border-color: var(--color-muted);
+  opacity: 1;
+}
