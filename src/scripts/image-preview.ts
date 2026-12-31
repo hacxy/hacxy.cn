@@ -12,12 +12,19 @@ const ZOOM_STEP = 0.25
 interface ZoomableSlide {
   currZoomLevel: number
   zoomLevels: { fit: number }
+  pan: { x: number; y: number }
+  bounds?: {
+    min: { x: number; y: number }
+    max: { x: number; y: number }
+  }
   zoomTo(
     destZoomLevel: number,
     centerPoint?: { x: number; y: number },
     transitionDuration?: number | false,
     ignoreBounds?: boolean,
   ): void
+  panTo(panX: number, panY: number): void
+  isPannable(): boolean
 }
 
 const pendingImages = new WeakSet<HTMLImageElement>()
@@ -32,14 +39,28 @@ function clampRelativeZoom(value: number) {
 }
 
 /** 将目标相对缩放值（1x = 适应窗口）应用到当前预览图片，超出 0.5x–5x 的范围被钳制 */
-function applyRelativeZoom(slide: ZoomableSlide | undefined | null, target: number) {
+function applyRelativeZoom(
+  slide: ZoomableSlide | undefined | null,
+  target: number,
+  centerPoint?: { x: number; y: number },
+) {
   if (!slide) return
   const fit = slide.zoomLevels.fit
   if (!fit) return
   const current = getRelativeZoom(slide)
   const clamped = clampRelativeZoom(target)
   if (Math.abs(clamped - current) < 1e-6) return
-  slide.zoomTo(clamped * fit, undefined, 0, true)
+  slide.zoomTo(clamped * fit, centerPoint, 0, true)
+}
+
+/** 双击 / 双指轻点：放大时回到适应窗口，否则切换到 2x */
+function toggleFitAndDoubleZoom(
+  slide: ZoomableSlide | undefined | null,
+  centerPoint?: { x: number; y: number },
+) {
+  if (!slide) return
+  const current = getRelativeZoom(slide)
+  applyRelativeZoom(slide, current > 1.01 ? 1 : 2, centerPoint)
 }
 
 function zoomBy(pswp: PhotoSwipe, delta: number) {
@@ -104,6 +125,167 @@ function registerZoomControls(pswp: PhotoSwipe) {
         updateLabel()
       },
     })
+  })
+}
+
+/** 接管滚轮：以光标位置为锚点缩放，受 0.5x–5x 约束，并阻止页面滚动 */
+function bindWheelZoom(pswp: PhotoSwipe) {
+  pswp.on('wheel', (event) => {
+    event.preventDefault()
+
+    const slide = pswp.currSlide as ZoomableSlide | null | undefined
+    if (!slide) return
+
+    const wheel = event.originalEvent
+    let zoomFactor = -wheel.deltaY
+    if (wheel.deltaMode === 1) {
+      zoomFactor *= 0.05
+    } else {
+      zoomFactor *= wheel.deltaMode ? 1 : 0.002
+    }
+    zoomFactor = 2 ** zoomFactor
+
+    applyRelativeZoom(slide, getRelativeZoom(slide) * zoomFactor, {
+      x: wheel.clientX,
+      y: wheel.clientY,
+    })
+  })
+}
+
+/** 双击图片在适应窗口与 2x 之间切换 */
+function bindDoubleClickZoom(pswp: PhotoSwipe) {
+  let element: HTMLElement | null = null
+  let handler: ((event: MouseEvent) => void) | null = null
+
+  pswp.on('afterInit', () => {
+    element = pswp.element ?? null
+    if (!element) return
+
+    handler = (event: MouseEvent) => {
+      const target = event.target as Element | null
+      if (!target?.closest('.pswp__img')) return
+      event.preventDefault()
+      toggleFitAndDoubleZoom(pswp.currSlide as ZoomableSlide | null | undefined, {
+        x: event.clientX,
+        y: event.clientY,
+      })
+    }
+    element.addEventListener('dblclick', handler)
+  })
+
+  pswp.on('destroy', () => {
+    if (element && handler) {
+      element.removeEventListener('dblclick', handler)
+    }
+    element = null
+    handler = null
+  })
+}
+
+/**
+ * 指针与触屏手势：
+ * - 双指捏合缩放、单指/鼠标拖拽平移均由本脚本计算，
+ *   从而统一受 0.5x–5x 缩放范围与逐轴溢出约束；
+ *   同时拦截 PhotoSwipe 内置拖拽/捏合，避免适应窗口时移动主滚动层或松手回弹。
+ */
+function bindPointerGestures(pswp: PhotoSwipe) {
+  const pointers = new Map<number, { x: number; y: number; startX: number; startY: number }>()
+  let pinchStartDistance = 0
+  let pinchStartRelativeZoom = 1
+  let gestureMoved = false
+
+  const getPoints = () => Array.from(pointers.values())
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button > 0) return
+    if (pointers.size === 0) gestureMoved = false
+    pointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+      startX: event.clientX,
+      startY: event.clientY,
+    })
+
+    if (pointers.size === 2) {
+      const [first, second] = getPoints()
+      pinchStartDistance = Math.hypot(first.x - second.x, first.y - second.y)
+      const slide = pswp.currSlide as ZoomableSlide | null | undefined
+      pinchStartRelativeZoom = slide ? getRelativeZoom(slide) : 1
+    }
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    const pointer = pointers.get(event.pointerId)
+    if (!pointer) return
+
+    const previousX = pointer.x
+    const previousY = pointer.y
+    pointer.x = event.clientX
+    pointer.y = event.clientY
+    if (Math.hypot(pointer.x - pointer.startX, pointer.y - pointer.startY) > 6) {
+      gestureMoved = true
+    }
+
+    const slide = pswp.currSlide as ZoomableSlide | null | undefined
+    if (!slide) return
+
+    if (pointers.size >= 2) {
+      if (pinchStartDistance <= 0) return
+      const [first, second] = getPoints()
+      const distance = Math.hypot(first.x - second.x, first.y - second.y)
+      if (distance <= 0) return
+
+      applyRelativeZoom(slide, pinchStartRelativeZoom * (distance / pinchStartDistance), {
+        x: (first.x + second.x) / 2,
+        y: (first.y + second.y) / 2,
+      })
+      return
+    }
+
+    if (pointers.size !== 1 || !slide.isPannable()) return
+
+    const deltaX = pointer.x - previousX
+    const deltaY = pointer.y - previousY
+    if (!deltaX && !deltaY) return
+
+    // 仅当图片在该轴溢出视口（存在可平移区间）时才允许平移
+    const bounds = slide.bounds
+    const canPanX = !bounds || bounds.min.x !== bounds.max.x
+    const canPanY = !bounds || bounds.min.y !== bounds.max.y
+    const nextX = canPanX ? slide.pan.x + deltaX : slide.pan.x
+    const nextY = canPanY ? slide.pan.y + deltaY : slide.pan.y
+    if (nextX !== slide.pan.x || nextY !== slide.pan.y) {
+      slide.panTo(nextX, nextY)
+    }
+  }
+
+  const onPointerUp = (event: PointerEvent) => {
+    pointers.delete(event.pointerId)
+    if (pointers.size < 2) pinchStartDistance = 0
+  }
+
+  // 所有内置指针移动（拖拽、捏合）都交由上面的自定义逻辑处理
+  pswp.on('pointerMove', (event) => {
+    event.preventDefault()
+  })
+
+  // 拖拽/捏合结束后不应再触发点击（避免平移结束时误触背景关闭或图片缩放）
+  pswp.on('pointerUp', (event) => {
+    if (gestureMoved) event.preventDefault()
+  })
+
+  pswp.on('afterInit', () => {
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+  })
+
+  pswp.on('destroy', () => {
+    window.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
   })
 }
 
@@ -230,6 +412,20 @@ async function openPreview(image: HTMLImageElement) {
       zoom: false,
       close: false,
       counter: false,
+      // 单图预览：禁用翻页、下拉关闭与捏合关闭，缩放范围与工具栏统一为 0.5x–5x
+      allowPanToNext: false,
+      pinchToClose: false,
+      closeOnVerticalDrag: false,
+      imageClickAction: false,
+      wheelToZoom: true,
+      maxZoomLevel: (zoomLevels) => zoomLevels.fit * MAX_RELATIVE_ZOOM,
+      secondaryZoomLevel: (zoomLevels) => zoomLevels.fit * 2,
+      doubleTapAction: function (this: PhotoSwipe, point) {
+        toggleFitAndDoubleZoom(this.currSlide as ZoomableSlide | null | undefined, {
+          x: point.x ?? 0,
+          y: point.y ?? 0,
+        })
+      },
     })
 
     previewOpen = true
@@ -256,6 +452,9 @@ async function openPreview(image: HTMLImageElement) {
 
     registerZoomControls(pswp)
     bindZoomKeyboard(pswp)
+    bindWheelZoom(pswp)
+    bindDoubleClickZoom(pswp)
+    bindPointerGestures(pswp)
 
     pswp.on('afterInit', () => {
       pswp.element?.setAttribute('aria-label', '图片预览')
