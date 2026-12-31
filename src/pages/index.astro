@@ -15,33 +15,37 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 <BaseLayout title="首页" description={profile.intro} wide>
   <div class="home">
     <aside class="rail" aria-label="个人信息">
-      <img
-        class="avatar"
-        src={profile.avatar}
-        alt={`${profile.name} 的头像`}
-        width="112"
-        height="112"
-      />
-      <h1>{profile.name}</h1>
-      <p class="role">{profile.role}</p>
+      <div class="identity">
+        <img
+          class="avatar"
+          src={profile.avatar}
+          alt={`${profile.name} 的头像`}
+          width="112"
+          height="112"
+        />
+        <h1>{profile.name}</h1>
+        <p class="role">{profile.role}</p>
+      </div>
       <p class="intro">{profile.intro}</p>
 
-      <p class="rail-label">联系</p>
-      <ul class="contacts" aria-label="联系方式">
-        {contacts.map((item) => (
-          <li>
-            <a
-              href={item.href}
-              aria-label={item.label}
-              title={item.label}
-              target={item.external ? '_blank' : undefined}
-              rel={item.external ? 'noopener' : undefined}
-            >
-              <Icon name={item.icon} width={17} height={17} aria-hidden="true" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <div class="rail-contacts">
+        <p class="rail-label">联系</p>
+        <ul class="contacts" aria-label="联系方式">
+          {contacts.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-label={item.label}
+                title={item.label}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener' : undefined}
+              >
+                <Icon name={item.icon} width={17} height={17} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {allTags.length > 0 && (
         <div class="rail-tags">
@@ -354,11 +358,18 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
   @media (max-width: 760px) {
     .home {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
     }
 
     .rail {
+      display: contents;
+    }
+
+    .identity {
+      order: 1;
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       column-gap: 16px;
@@ -380,15 +391,31 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
       margin: 2px 0 0;
     }
 
-    .intro,
-    .rail > .rail-label,
-    .contacts,
-    .rail-tags {
-      grid-column: 1 / -1;
+    .intro {
+      order: 2;
+      margin-top: 14px;
     }
 
-    .intro {
-      margin-top: 14px;
+    .rail-tags {
+      order: 3;
+    }
+
+    .content {
+      order: 4;
+      min-width: 0;
+    }
+
+    .rail-contacts {
+      order: 5;
+    }
+
+    .content,
+    .rail-contacts {
+      margin-top: 28px;
+    }
+
+    .rail-contacts .rail-label {
+      margin-top: 0;
     }
 
     .post-row {
