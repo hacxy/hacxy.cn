@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components'
 import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
 
@@ -7,89 +8,88 @@ const posts = (await getCollection('blog')).sort(
 )
 const recentPosts = posts.slice(0, 3)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
+
+const social = [
+  {
+    href: 'https://github.com/hacxy',
+    label: 'GitHub',
+    icon: 'simple-icons:github',
+    external: true,
+  },
+  { href: 'mailto:hacxy.js@outlook.com', label: 'Email', icon: 'lucide:mail', external: false },
+  { href: '/rss.xml', label: 'RSS', icon: 'lucide:rss', external: false },
+]
 ---
 
 <BaseLayout title="首页" wide>
-  <div class="home">
-    <aside class="rail">
-      <div class="portrait">
-        <img src="/images/avatar.webp" alt="Hacxy 的头像" width="192" height="192" />
-      </div>
-      <div class="rail-id">
-        <h1>Hacxy</h1>
-        <p class="tagline">全栈开发者 · 开源项目作者</p>
-        <p class="social">
-          <a href="https://github.com/hacxy" target="_blank" rel="noopener">
-            GitHub
-          </a>
-          <a href="mailto:hacxy.js@outlook.com">Email</a>
-          {/* RSS 订阅尚未实现，链接先占位 */}
-          <a href="/rss.xml">RSS</a>
-        </p>
-      </div>
-    </aside>
-
-    <section class="index" aria-labelledby="recent-label">
-      <h2 class="label" id="recent-label">
-        最近文章
-      </h2>
-      <ol class="rows">
-        {recentPosts.map((post, i) => (
+  <section class="intro">
+    <img class="avatar" src="/images/avatar.webp" alt="Hacxy 的头像" width="72" height="72" />
+    <div class="intro-text">
+      <h1>Hacxy</h1>
+      <p class="tagline">全栈开发者 · 开源项目作者</p>
+      <ul class="social">
+        {social.map((item) => (
           <li>
-            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <a
+              href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener' : undefined}
+            >
+              <Icon name={item.icon} width={14} height={14} aria-hidden="true" />
+              <span>{item.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="index" aria-labelledby="recent-label">
+    <h2 class="label" id="recent-label">
+      最近文章
+    </h2>
+    <ol class="rows">
+      {recentPosts.map((post, i) => (
+        <li>
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <div class="row-main">
             <a class="post-link" href={`/blog/${post.id}`}>
               {post.data.title}
             </a>
             <time class="date" datetime={post.data.date.toISOString()}>
               {fmtDate(post.data.date)}
             </time>
-          </li>
-        ))}
-      </ol>
-      <a class="more" href="/blog">
-        查看全部文章 →
-      </a>
-    </section>
-  </div>
+          </div>
+          <Icon
+            class="chevron"
+            name="lucide:arrow-up-right"
+            width={16}
+            height={16}
+            aria-hidden="true"
+          />
+        </li>
+      ))}
+    </ol>
+    <a class="more" href="/blog">
+      查看全部文章
+      <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
+    </a>
+  </section>
 </BaseLayout>
 
 <style>
-  /* 与 BaseLayout 头部的 margin-bottom: 40px 合起来 = 距分隔线 56px */
-  .home {
-    display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
-    gap: 48px;
-    padding-top: 16px;
-  }
-
-  .rail {
+  .intro {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 20px;
+    padding: 4px 0 36px;
+    border-bottom: 1px solid var(--color-border);
   }
 
-  .portrait {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 192px;
-    height: 192px;
-  }
-
-  /* 头像背后的暖色辉光，呼应头像本身的黄色底 */
-  .portrait::before {
-    content: '';
-    position: absolute;
-    inset: -34px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0) 68%);
-  }
-
-  .portrait img {
-    position: relative;
+  .avatar {
     display: block;
-    width: 192px;
-    height: 192px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     object-fit: cover;
     border: 1px solid var(--color-border);
@@ -99,27 +99,32 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     margin: 0;
     font-size: 1.5rem;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
     letter-spacing: -0.02em;
   }
 
   .tagline {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     font-size: 0.88rem;
     line-height: 1.55;
     color: var(--color-muted);
   }
 
   .social {
+    list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 14px;
-    margin: 20px 0 0;
+    gap: 8px 18px;
+    margin: 10px 0 0;
+    padding: 0;
     font-family: var(--font-mono);
     font-size: 0.78rem;
   }
 
   .social a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     color: var(--color-muted);
   }
 
@@ -128,8 +133,12 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     text-decoration: none;
   }
 
+  .index {
+    padding-top: 32px;
+  }
+
   .label {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     font-weight: 500;
@@ -141,75 +150,98 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     list-style: none;
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--color-border);
   }
 
   .rows li {
     display: grid;
-    grid-template-columns: 2.1rem minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 12px;
-    padding: 18px 0;
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .rows li:last-child {
     border-bottom: 1px solid var(--color-border);
   }
 
   .num {
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--color-faint);
     font-variant-numeric: tabular-nums;
   }
 
+  .row-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+  }
+
   .post-link {
-    font-size: 1.05rem;
-    font-weight: 500;
+    font-size: 1.2rem;
+    font-weight: 600;
     color: var(--color-fg);
   }
 
-  .post-link:hover {
+  .rows li:hover .post-link {
     color: var(--color-accent);
     text-decoration: none;
   }
 
   .date {
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--color-muted);
     font-variant-numeric: tabular-nums;
   }
 
+  .chevron {
+    color: var(--color-faint);
+    transition: color 0.15s ease;
+  }
+
+  .rows li:hover .chevron {
+    color: var(--color-accent);
+  }
+
   .more {
-    display: inline-block;
-    margin-top: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 22px;
     font-family: var(--font-mono);
     font-size: 0.8rem;
   }
 
   @media (max-width: 640px) {
-    .home {
-      grid-template-columns: 1fr;
-      gap: 32px;
-      padding-top: 4px;
+    .intro {
+      gap: 14px;
+      padding-bottom: 26px;
     }
 
-    .rail {
-      flex-direction: row;
-      align-items: center;
-      gap: 16px;
+    .avatar {
+      width: 56px;
+      height: 56px;
     }
 
-    .portrait,
-    .portrait img {
-      width: 120px;
-      height: 120px;
+    h1 {
+      font-size: 1.35rem;
     }
 
-    .portrait::before {
-      inset: -18px;
+    .rows li {
+      grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 18px 0;
     }
 
-    .social {
-      margin-top: 10px;
+    .post-link {
+      font-size: 1.05rem;
+    }
+
+    .row-main {
+      gap: 2px 12px;
     }
   }
 </style>

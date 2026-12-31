@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import SignatureMark from '../components/SignatureMark.astro'
 
 interface Props {
   title: string
@@ -28,8 +29,8 @@ const currentPath = Astro.url.pathname
   </head>
   <body>
     <header class="container site-header">
-      <a class="brand" href="/">
-        Hacxy
+      <a class="brand" href="/" aria-label="Hacxy 首页">
+        <SignatureMark />
       </a>
       <nav>
         {navItems.map((item) => (
@@ -60,9 +61,18 @@ const currentPath = Astro.url.pathname
   }
 
   .brand {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 24px;
+    height: 24px;
     color: var(--color-fg);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    transition: color 0.2s ease;
+  }
+
+  .brand:hover {
+    color: var(--color-accent);
+    text-decoration: none;
   }
 
   nav {
