@@ -46,3 +46,43 @@
   border-color: var(--color-muted);
   opacity: 1;
 }
+
+/* 底部居中缩放工具栏：极简暗色，等宽小字 −  100%  ＋ */
+.pswp .pswp__image-preview-zoom {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pswp .pswp__image-preview-zoom button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.pswp .pswp__image-preview-zoom .pswp__image-preview-zoom-reset {
+  color: var(--color-fg);
+}
+
+.pswp .pswp__image-preview-zoom button:hover,
+.pswp .pswp__image-preview-zoom button:focus-visible {
+  color: var(--color-fg);
+}
