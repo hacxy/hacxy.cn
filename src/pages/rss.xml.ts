@@ -14,7 +14,7 @@ export async function GET(context: APIContext) {
   }
 
   const siteUrl = context.site
-  const posts = sortPosts(await getCollection('blog'))
+  const posts = sortPosts(await getCollection('posts'))
   const selfUrl = new URL('rss.xml', siteUrl).href
   const container = await AstroContainer.create()
 

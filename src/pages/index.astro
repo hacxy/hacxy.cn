@@ -8,7 +8,7 @@ import { sortPosts } from '../utils/posts'
 import { aggregateTags, tagHref } from '../utils/tags'
 
 const { profile, contacts } = site
-const posts = sortPosts(await getCollection('blog'))
+const posts = sortPosts(await getCollection('posts'))
 const allTags = aggregateTags(posts)
 ---
 
