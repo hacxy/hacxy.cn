@@ -11,3 +11,7 @@ Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### 验收
+
+当需要对改动进行验收时，使用 chrome-devtools-mcp 模拟实际交互来完成验收工作
