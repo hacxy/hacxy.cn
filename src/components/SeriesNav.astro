@@ -8,13 +8,13 @@ interface Props {
   /** 当前文章 id，用于高亮当前文章并展开其祖先文件夹 */
   currentId: string
   /** 文件夹内容 id 前缀，同一页面渲染多棵树时用于避免 id 冲突 */
-  idPrefix?: string
+  idPrefix: string
 }
 
-const { tree, currentId, idPrefix = 'series-tree' } = Astro.props
+const { tree, currentId, idPrefix } = Astro.props
 ---
 
-<nav class="series-nav" aria-label={`系列：${tree.name}`} data-series-nav>
+<nav class="series-nav" aria-label={`系列：${tree.name}`}>
   <p class="series-nav-label">系列</p>
   <h2 class="series-nav-title">{tree.name}</h2>
   <SeriesTree

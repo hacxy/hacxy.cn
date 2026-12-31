@@ -9,9 +9,13 @@
   --content-width: 720px;
   --series-sidebar-width: 230px;
   --series-sidebar-gap: 56px;
-  /* 站点顶栏高度（垂直内边距 + 导航行高 + 底边框），供吸顶侧边栏偏移 */
-  --header-height: 66px;
-  /* 层级约定：正文 < 顶栏 < 左上角品牌标记 < 抽屉蒙层（抽屉蒙层须高于 --z-header） */
+  /*
+   * 站点顶栏高度 = .header-inner 上下内边距 40px + 导航行高（0.9rem × 1.7，继承 body 行高）
+   * + 顶栏 1px 底边框，供吸顶侧边栏偏移。改动 BaseLayout 中 .header-inner 的垂直内边距
+   * 或导航字号 / 行高时必须同步更新此值。
+   */
+  --header-height: calc(0.9rem * 1.7 + 41px);
+  /* 层级约定：正文 < 顶栏 < 左上角品牌标记 < 抽屉蒙层 */
   --z-header: 20;
   --z-brand: 30;
   --z-drawer-overlay: 40;
@@ -28,7 +32,8 @@
   box-sizing: border-box;
 }
 
-html.series-drawer-open {
+html.series-drawer-open,
+html.series-drawer-open body {
   overflow: hidden;
 }
 
