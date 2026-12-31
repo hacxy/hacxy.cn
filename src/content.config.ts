@@ -12,8 +12,8 @@ const posts = defineCollection({
     base: `./${CONTENT_ROOT}`,
   }),
   schema: z.object({
-    description: z.string(),
-    date: z.coerce.date(),
+    description: z.string().optional(),
+    date: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
   }),
 })

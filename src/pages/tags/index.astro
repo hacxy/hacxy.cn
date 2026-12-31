@@ -51,9 +51,11 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
           <li data-tags={JSON.stringify(postTags)}>
             <div class="post-head">
               <a href={postHref(post)}>{postTitle(post)}</a>
-              <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+              {post.data.date && (
+                <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+              )}
             </div>
-            <p class="post-desc">{post.data.description}</p>
+            {post.data.description && <p class="post-desc">{post.data.description}</p>}
             {postTags.length > 0 && (
               <div class="tags">
                 {postTags.map((tag) => (

@@ -7,13 +7,20 @@ export const postHref = (post: Post) => `/posts/${post.id}`
 
 /**
  * 文章排序比较器：`direction` 为 `asc` 时早发布的在前、`desc` 时新发布的在前；
- * 同日期以 id 字典序作为确定的次级排序。
+ * 未填写日期的文章始终排在最后，同日期或同缺日期时以 id 字典序作为确定的次级排序。
  */
 export const comparePosts =
   (direction: 'asc' | 'desc') =>
   (a: Post, b: Post): number => {
-    const delta = (a.data.date.valueOf() - b.data.date.valueOf()) * (direction === 'asc' ? 1 : -1)
-    return delta || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    const aDate = a.data.date?.valueOf()
+    const bDate = b.data.date?.valueOf()
+    if (aDate !== undefined && bDate !== undefined) {
+      const delta = (aDate - bDate) * (direction === 'asc' ? 1 : -1)
+      if (delta) return delta
+    } else if (aDate !== bDate) {
+      return aDate === undefined ? 1 : -1
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
   }
 
 /** 文章统一排序：按发布日期降序 */

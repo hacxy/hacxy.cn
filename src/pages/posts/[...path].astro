@@ -45,9 +45,11 @@ const title = postTitle(post)
       <header class="post-header">
         <h1>{title}</h1>
         <div class="meta">
-          <time datetime={post.data.date.toISOString()}>
-            {post.data.date.toISOString().slice(0, 10)}
-          </time>
+          {post.data.date && (
+            <time datetime={post.data.date.toISOString()}>
+              {post.data.date.toISOString().slice(0, 10)}
+            </time>
+          )}
           {post.data.tags.map((tag) => (
             <a class="tag" href={tagHref(tag)}>
               #{normalizeTag(tag)}
