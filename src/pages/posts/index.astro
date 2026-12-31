@@ -8,12 +8,13 @@ import { sortPosts } from '../../utils/posts'
 
 const posts = sortPosts(await getCollection('posts'))
 const totalPages = totalPagesOf(posts.length)
+const basePath = Astro.url.pathname
 ---
 
 <BaseLayout title="文章" description="Hacxy 的文章">
   <h1>文章</h1>
   <PostList posts={posts} paginated />
-  <Pagination currentPage={1} totalPages={totalPages} basePath="/posts" />
+  <Pagination currentPage={1} totalPages={totalPages} basePath={basePath} />
 </BaseLayout>
 
 <style>

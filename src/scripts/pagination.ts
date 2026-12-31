@@ -1,11 +1,11 @@
-import { PAGE_SIZE, clampPage, pageItems, paginationHref, totalPagesOf } from '../utils/pagination'
+import { pageItems, paginationHref, slicePage } from '../utils/pagination'
 import { normalizeTag } from '../utils/tags'
 
 interface PaginationState {
   page: number
   totalPages: number
   basePath: string
-  tag?: string
+  urlTag?: string
 }
 
 interface TagElements {
@@ -38,13 +38,13 @@ const pageLink = (href: string, page: number, label: string, className = 'pagina
 }
 
 function renderPagination(root: HTMLElement, state: PaginationState) {
-  const { page, totalPages, basePath, tag } = state
+  const { page, totalPages, basePath, urlTag } = state
   const fragment = document.createDocumentFragment()
 
   if (page > 1) {
     fragment.append(
       pageLink(
-        paginationHref(basePath, page - 1, tag),
+        paginationHref(basePath, page - 1, urlTag),
         page - 1,
         '上一页',
         'pagination-item pagination-step',
@@ -67,14 +67,14 @@ function renderPagination(root: HTMLElement, state: PaginationState) {
       current.dataset.page = String(token)
       fragment.append(current)
     } else {
-      fragment.append(pageLink(paginationHref(basePath, token, tag), token, String(token)))
+      fragment.append(pageLink(paginationHref(basePath, token, urlTag), token, String(token)))
     }
   }
 
   if (page < totalPages) {
     fragment.append(
       pageLink(
-        paginationHref(basePath, page + 1, tag),
+        paginationHref(basePath, page + 1, urlTag),
         page + 1,
         '下一页',
         'pagination-item pagination-step',
@@ -93,7 +93,6 @@ function renderPagination(root: HTMLElement, state: PaginationState) {
 const isPlainLeftClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 
-/** 翻页后把文章列表顶部对齐到视口顶部 */
 function scrollToListTop(list: HTMLElement) {
   const top = list.getBoundingClientRect().top + window.scrollY
   window.scrollTo(0, Math.max(0, top))
@@ -143,10 +142,12 @@ export function initPagination() {
   const readQuery = () => {
     const params = new URLSearchParams(window.location.search)
     const rawTag = params.get('tag')
+    const tag = rawTag === null ? undefined : normalizeTag(rawTag) || undefined
     return {
       rawPage: params.get('page'),
       rawTag,
-      tag: rawTag === null ? undefined : normalizeTag(rawTag) || undefined,
+      tag,
+      urlTag: tag === undefined || rawTag === null ? undefined : rawTag,
     }
   }
 
@@ -200,9 +201,8 @@ export function initPagination() {
       matched = tagKnown ? items.filter((item) => parseItemTags(item).includes(tag)) : []
     }
 
-    const totalPages = totalPagesOf(matched.length, PAGE_SIZE)
-    const page = clampPage(nextPage ?? query.rawPage, totalPages)
-    const canonical = paginationHref(basePath, page, tag)
+    const { items: visibleItems, page, totalPages } = slicePage(matched, nextPage ?? query.rawPage)
+    const canonical = paginationHref(basePath, page, query.urlTag)
 
     if (currentUrl() !== canonical) {
       if (mode === 'push') history.pushState(null, '', canonical)
@@ -212,17 +212,14 @@ export function initPagination() {
     const pageChanged = page !== currentPage
     currentPage = page
 
-    const start = (page - 1) * PAGE_SIZE
-    const visible = new Set(matched.slice(start, start + PAGE_SIZE))
+    const visible = new Set(visibleItems)
     for (const item of items) {
       item.hidden = !visible.has(item)
     }
 
     if (supportsTagFilter) updateTagView(tag, query.rawTag, matched.length, tagKnown)
 
-    renderPagination(root, { page, totalPages, basePath, tag })
-    root.dataset.currentPage = String(page)
-    root.dataset.totalPages = String(totalPages)
+    renderPagination(root, { page, totalPages, basePath, urlTag: query.urlTag })
 
     if (mode !== 'init' && pageChanged) {
       scrollToListTop(list)

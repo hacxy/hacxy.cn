@@ -9,6 +9,7 @@ import { aggregateTags, normalizeTag, tagHref } from '../../utils/tags'
 const posts = sortPosts(await getCollection('posts'))
 const tags = aggregateTags(posts)
 const totalPages = totalPagesOf(posts.length)
+const basePath = Astro.url.pathname
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 ---
 
@@ -74,7 +75,7 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     </ul>
   </section>
 
-  <Pagination currentPage={1} totalPages={totalPages} basePath="/tags" />
+  <Pagination currentPage={1} totalPages={totalPages} basePath={basePath} />
 </BaseLayout>
 
 <style>
