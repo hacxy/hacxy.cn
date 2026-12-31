@@ -5,7 +5,7 @@ import SignatureMark from '../components/SignatureMark.astro'
 interface Props {
   title: string
   description?: string
-  /** 双栏首页等宽版面使用 880px 行宽 */
+  /** 双栏首页使用 840px 行宽 */
   wide?: boolean
 }
 
@@ -28,17 +28,19 @@ const currentPath = Astro.url.pathname
     <title>{title} | Hacxy</title>
   </head>
   <body>
-    <header class="container site-header">
-      <a class="brand" href="/" aria-label="Hacxy 首页">
-        <SignatureMark />
-      </a>
-      <nav>
-        {navItems.map((item) => (
-          <a href={item.href} class:list={['nav-link', { active: currentPath === item.href }]}>
-            {item.label}
-          </a>
-        ))}
-      </nav>
+    <a class="brand" href="/" aria-label="Hacxy 首页">
+      <SignatureMark />
+    </a>
+    <header class="site-header">
+      <div class="header-inner">
+        <nav>
+          {navItems.map((item) => (
+            <a href={item.href} class:list={['nav-link', { active: currentPath === item.href }]}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </div>
     </header>
     <main class:list={['container', { wide }]}>
       <slot />
@@ -51,17 +53,22 @@ const currentPath = Astro.url.pathname
 
 <style>
   .site-header {
+    width: 100%;
+  }
+
+  .header-inner {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding-top: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--color-border);
+    justify-content: flex-end;
+    padding: 20px 16px;
     margin-bottom: 40px;
   }
 
   .brand {
-    position: relative;
+    position: fixed;
+    top: 20px;
+    left: 16px;
+    z-index: 10;
     display: inline-flex;
     align-items: center;
     width: 24px;
@@ -91,11 +98,11 @@ const currentPath = Astro.url.pathname
   }
 
   .nav-link.active {
-    color: var(--color-fg);
+    color: var(--color-accent);
   }
 
   .wide {
-    max-width: 880px;
+    max-width: 840px;
   }
 
   .site-footer {

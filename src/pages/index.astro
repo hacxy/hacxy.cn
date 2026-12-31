@@ -6,7 +6,7 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 )
-const recentPosts = posts.slice(0, 3)
+const recentPosts = posts.slice(0, 5)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 
 const social = [
@@ -16,15 +16,52 @@ const social = [
     icon: 'simple-icons:github',
     external: true,
   },
-  { href: 'mailto:hacxy.js@outlook.com', label: 'Email', icon: 'lucide:mail', external: false },
+  {
+    href: 'https://space.bilibili.com/589367703',
+    label: '哔哩哔哩',
+    icon: 'simple-icons:bilibili',
+    external: true,
+  },
   { href: '/rss.xml', label: 'RSS', icon: 'lucide:rss', external: false },
 ]
 ---
 
 <BaseLayout title="首页" wide>
-  <section class="intro">
-    <img class="avatar" src="/images/avatar.webp" alt="Hacxy 的头像" width="72" height="72" />
-    <div class="intro-text">
+  <div class="home">
+    <section class="index" aria-labelledby="recent-label">
+      <h2 class="label" id="recent-label">
+        最近文章
+      </h2>
+      <ol class="rows">
+        {recentPosts.map((post, i) => (
+          <li>
+            <a class="row-link" href={`/blog/${post.id}`}>
+              <span class="num">{String(i + 1).padStart(2, '0')}</span>
+              <span class="row-main">
+                <span class="post-link">{post.data.title}</span>
+                <time class="date" datetime={post.data.date.toISOString()}>
+                  {fmtDate(post.data.date)}
+                </time>
+              </span>
+              <Icon
+                class="chevron"
+                name="lucide:arrow-up-right"
+                width={16}
+                height={16}
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        ))}
+      </ol>
+      <a class="more" href="/blog">
+        查看全部文章
+        <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
+      </a>
+    </section>
+
+    <aside class="profile" aria-label="个人信息">
+      <img class="avatar" src="/images/avatar.webp" alt="Hacxy 的头像" width="80" height="80" />
       <h1>Hacxy</h1>
       <p class="tagline">全栈开发者 · 开源项目作者</p>
       <ul class="social">
@@ -41,63 +78,35 @@ const social = [
           </li>
         ))}
       </ul>
-    </div>
-  </section>
-
-  <section class="index" aria-labelledby="recent-label">
-    <h2 class="label" id="recent-label">
-      最近文章
-    </h2>
-    <ol class="rows">
-      {recentPosts.map((post, i) => (
-        <li>
-          <span class="num">{String(i + 1).padStart(2, '0')}</span>
-          <div class="row-main">
-            <a class="post-link" href={`/blog/${post.id}`}>
-              {post.data.title}
-            </a>
-            <time class="date" datetime={post.data.date.toISOString()}>
-              {fmtDate(post.data.date)}
-            </time>
-          </div>
-          <Icon
-            class="chevron"
-            name="lucide:arrow-up-right"
-            width={16}
-            height={16}
-            aria-hidden="true"
-          />
-        </li>
-      ))}
-    </ol>
-    <a class="more" href="/blog">
-      查看全部文章
-      <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
-    </a>
-  </section>
+    </aside>
+  </div>
 </BaseLayout>
 
 <style>
-  .intro {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 4px 0 36px;
-    border-bottom: 1px solid var(--color-border);
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 200px;
+    align-items: start;
+    gap: 56px;
+  }
+
+  .profile {
+    position: sticky;
+    top: 32px;
   }
 
   .avatar {
     display: block;
-    width: 72px;
-    height: 72px;
+    width: 80px;
+    height: 80px;
+    margin-bottom: 14px;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--color-border);
   }
 
   h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.35rem;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -105,7 +114,7 @@ const social = [
 
   .tagline {
     margin: 4px 0 0;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     line-height: 1.55;
     color: var(--color-muted);
   }
@@ -113,9 +122,9 @@ const social = [
   .social {
     list-style: none;
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-    margin: 10px 0 0;
+    flex-direction: column;
+    gap: 9px;
+    margin: 18px 0 0;
     padding: 0;
     font-family: var(--font-mono);
     font-size: 0.78rem;
@@ -124,7 +133,7 @@ const social = [
   .social a {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     color: var(--color-muted);
   }
 
@@ -133,12 +142,8 @@ const social = [
     text-decoration: none;
   }
 
-  .index {
-    padding-top: 32px;
-  }
-
   .label {
-    margin: 0 0 12px;
+    margin: 0 0 6px;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     font-weight: 500;
@@ -153,16 +158,23 @@ const social = [
   }
 
   .rows li {
-    display: grid;
-    grid-template-columns: 2.4rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
-    padding: 22px 0;
-    border-top: 1px solid var(--color-border);
+    margin: 0 -10px;
   }
 
-  .rows li:last-child {
-    border-bottom: 1px solid var(--color-border);
+  .row-link {
+    display: grid;
+    grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: inherit;
+    transition: background-color 0.15s ease;
+  }
+
+  .row-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    text-decoration: none;
   }
 
   .num {
@@ -170,78 +182,110 @@ const social = [
     font-size: 0.78rem;
     color: var(--color-faint);
     font-variant-numeric: tabular-nums;
+    transition: color 0.15s ease;
   }
 
   .row-main {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 6px 16px;
+    gap: 4px 14px;
   }
 
   .post-link {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--color-fg);
+    transition: color 0.15s ease;
   }
 
-  .rows li:hover .post-link {
+  .row-link:hover .post-link {
     color: var(--color-accent);
-    text-decoration: none;
+  }
+
+  .row-link:hover .num {
+    color: var(--color-muted);
   }
 
   .date {
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--color-muted);
     font-variant-numeric: tabular-nums;
   }
 
   .chevron {
     color: var(--color-faint);
-    transition: color 0.15s ease;
+    transition:
+      color 0.15s ease,
+      transform 0.15s ease;
   }
 
-  .rows li:hover .chevron {
+  .row-link:hover .chevron {
     color: var(--color-accent);
+    transform: translate(2px, -2px);
   }
 
   .more {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: 22px;
+    margin-top: 14px;
     font-family: var(--font-mono);
     font-size: 0.8rem;
   }
 
-  @media (max-width: 640px) {
-    .intro {
-      gap: 14px;
-      padding-bottom: 26px;
+  @media (max-width: 720px) {
+    .home {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 30px;
+    }
+
+    .profile {
+      order: -1;
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 14px;
     }
 
     .avatar {
       width: 56px;
       height: 56px;
+      margin-bottom: 0;
     }
 
     h1 {
-      font-size: 1.35rem;
+      font-size: 1.2rem;
+    }
+
+    .tagline {
+      flex-basis: 100%;
+      order: 3;
+    }
+
+    .social {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      flex-basis: 100%;
+      order: 4;
+      margin-top: 0;
     }
 
     .rows li {
-      grid-template-columns: 1.9rem minmax(0, 1fr) auto;
+      margin: 0 -8px;
+    }
+
+    .row-link {
+      grid-template-columns: 1.7rem minmax(0, 1fr) auto;
       gap: 10px;
-      padding: 18px 0;
+      padding: 7px 8px;
     }
 
     .post-link {
-      font-size: 1.05rem;
-    }
-
-    .row-main {
-      gap: 2px 12px;
+      font-size: 1rem;
     }
   }
 </style>
