@@ -4,7 +4,6 @@ import SeriesNav from './SeriesNav.astro'
 
 interface Props {
   series: Series
-  /** 当前文章 id，用于高亮系列内当前文章 */
   currentId: string
 }
 
@@ -77,7 +76,6 @@ const { series, currentId } = Astro.props
       }
     })
 
-    // 从窄屏拉宽到桌面端时，侧边栏接管导航，抽屉回到关闭状态
     const wideQuery = window.matchMedia('(min-width: 961px)')
     wideQuery.addEventListener('change', (event) => {
       if (event.matches) close(false)
@@ -185,7 +183,6 @@ const { series, currentId } = Astro.props
     display: none;
   }
 
-  /* 与侧边栏的 960px 断点镜像：宽屏由侧边栏承担导航，不出现按钮与抽屉 */
   @media (min-width: 961px) {
     .series-drawer-root {
       display: none;

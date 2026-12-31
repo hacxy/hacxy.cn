@@ -12,7 +12,7 @@ const posts = sortPosts(await getCollection('posts'))
 const allTags = aggregateTags(posts)
 ---
 
-<BaseLayout title="首页" description={profile.intro} width="wide">
+<BaseLayout title="首页" description={profile.intro} layout="wide">
   <div class="home">
     <aside class="rail" aria-label="个人信息">
       <div class="identity">
