@@ -4,7 +4,8 @@ import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import PostList from '../components/PostList.astro'
 import { site } from '../data/site'
-import { aggregateTags, sortPosts, tagHref } from '../utils/tags'
+import { sortPosts } from '../utils/posts'
+import { aggregateTags, tagHref } from '../utils/tags'
 
 const { profile, contacts } = site
 const posts = sortPosts(await getCollection('blog'))

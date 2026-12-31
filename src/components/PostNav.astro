@@ -1,0 +1,76 @@
+---
+import type { AdjacentPosts } from '../utils/posts'
+import { postHref, postTitle } from '../utils/posts'
+
+interface Props {
+  adjacent: AdjacentPosts
+}
+
+const { prev, next } = Astro.props.adjacent
+---
+
+{(prev || next) && (
+  <nav class="post-nav" aria-label="相邻文章">
+    {prev ? (
+      <a class="post-nav-item prev" href={postHref(prev)}>
+        <span class="post-nav-label">上一篇</span>
+        <span class="post-nav-title">{postTitle(prev)}</span>
+      </a>
+    ) : (
+      <span></span>
+    )}
+    {next ? (
+      <a class="post-nav-item next" href={postHref(next)}>
+        <span class="post-nav-label">下一篇</span>
+        <span class="post-nav-title">{postTitle(next)}</span>
+      </a>
+    ) : (
+      <span></span>
+    )}
+  </nav>
+)}
+
+<style>
+  .post-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .post-nav-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    color: var(--color-fg);
+  }
+
+  .post-nav-item.next {
+    text-align: right;
+  }
+
+  .post-nav-item:hover {
+    text-decoration: none;
+  }
+
+  .post-nav-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-faint);
+  }
+
+  .post-nav-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    transition: color 0.15s ease;
+  }
+
+  .post-nav-item:hover .post-nav-title {
+    color: var(--color-accent);
+  }
+</style>

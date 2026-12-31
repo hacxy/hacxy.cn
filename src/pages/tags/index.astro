@@ -1,8 +1,8 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import { postHref, postTitle } from '../../utils/posts'
-import { aggregateTags, normalizeTag, sortPosts, tagHref } from '../../utils/tags'
+import { postHref, postTitle, sortPosts } from '../../utils/posts'
+import { aggregateTags, normalizeTag, tagHref } from '../../utils/tags'
 
 const posts = sortPosts(await getCollection('blog'))
 const tags = aggregateTags(posts)

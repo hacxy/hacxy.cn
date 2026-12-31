@@ -27,6 +27,3 @@ export function aggregateTags(posts: Post[]): TagSummary[] {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
-
-export const sortPosts = (posts: Post[]) =>
-  [...posts].sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())

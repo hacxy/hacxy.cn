@@ -6,8 +6,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 
 import { site } from '../data/site'
 import { rewriteFeedHtml } from '../utils/feed-html'
-import { postHref, postTitle } from '../utils/posts'
-import { sortPosts } from '../utils/tags'
+import { postHref, postTitle, sortPosts } from '../utils/posts'
 
 export async function GET(context: APIContext) {
   if (!context.site) {

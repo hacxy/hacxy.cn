@@ -5,6 +5,29 @@ export type Post = CollectionEntry<'blog'>
 /** 文章页地址：`/posts/<slug>` */
 export const postHref = (post: Post) => `/posts/${post.id}`
 
+/** 文章统一排序：按发布日期降序，同日期以 id 字典序作为确定的次级排序 */
+export const sortPosts = (posts: Post[]) =>
+  [...posts].sort(
+    (a, b) =>
+      b.data.date.valueOf() - a.data.date.valueOf() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  )
+
+export interface AdjacentPosts {
+  prev?: Post
+  next?: Post
+}
+
+/**
+ * 在全站文章时间线上查找当前文章的相邻文章。
+ * 「上一篇」= 更早发布，「下一篇」= 更新发布；当前文章不在集合中时返回空对象。
+ */
+export function adjacentPosts(posts: Post[], current: Post): AdjacentPosts {
+  const ordered = sortPosts(posts)
+  const index = ordered.findIndex((post) => post.id === current.id)
+  if (index === -1) return {}
+  return { prev: ordered[index + 1], next: ordered[index - 1] }
+}
+
 /**
  * 读取文章标题：正文开头的一级标题（`# 标题`）。
  * 标题只写在 Markdown 正文里，frontmatter 不再重复声明。
