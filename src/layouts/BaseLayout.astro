@@ -7,11 +7,11 @@ import { site } from '../data/site'
 interface Props {
   title: string
   description?: string
-  /** 双栏首页使用 840px 行宽 */
-  wide?: boolean
+  /** 布局变体：default 单栏正文；wide 双栏首页；series 左侧系列侧边栏 + 正文 */
+  layout?: 'default' | 'wide' | 'series'
 }
 
-const { title, description = site.title, wide = false } = Astro.props
+const { title, description = site.title, layout = 'default' } = Astro.props
 const navItems = [
   { href: '/', label: '首页', icon: 'lucide:house', newTab: false },
   { href: '/posts', label: '文章', icon: 'lucide:file-text', newTab: false },
@@ -56,7 +56,9 @@ const isActive = (href: string) =>
         </nav>
       </div>
     </header>
-    <main class:list={['container', { wide }]}>
+    <main
+      class:list={['container', { wide: layout === 'wide', 'series-layout': layout === 'series' }]}
+    >
       <slot />
     </main>
     <footer class="container site-footer">
@@ -126,6 +128,13 @@ const isActive = (href: string) =>
 
   .wide {
     max-width: 840px;
+  }
+
+  .series-layout {
+    /* 正文 + 侧边栏 + 间距（变量见 global.css，网格见 posts/[...path].astro）+ 容器左右内边距 48px */
+    max-width: calc(
+      var(--content-width) + var(--series-sidebar-width) + var(--series-sidebar-gap) + 48px
+    );
   }
 
   .site-footer {

@@ -7,6 +7,8 @@
   --color-border: #1c2127;
   --color-accent: #ffffff;
   --content-width: 720px;
+  --series-sidebar-width: 230px;
+  --series-sidebar-gap: 56px;
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;

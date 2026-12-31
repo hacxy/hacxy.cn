@@ -1,0 +1,104 @@
+---
+import type { Series } from '../utils/series'
+import { postHref, postTitle } from '../utils/posts'
+
+interface Props {
+  series: Series
+  /** 当前文章 id，用于高亮系列内当前文章 */
+  currentId: string
+}
+
+const { series, currentId } = Astro.props
+---
+
+<nav class="series-nav" aria-label={`系列：${series.name}`}>
+  <p class="series-nav-label">系列</p>
+  <h2 class="series-nav-title">{series.name}</h2>
+  <ol class="series-nav-list">
+    {series.posts.map((post) => (
+      <li>
+        <a
+          class="series-nav-link"
+          href={postHref(post)}
+          aria-current={post.id === currentId ? 'page' : undefined}
+        >
+          {postTitle(post)}
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .series-nav-label {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    color: var(--color-faint);
+  }
+
+  .series-nav-title {
+    margin: 0 0 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--color-fg);
+  }
+
+  .series-nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: series-item;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .series-nav-list li {
+    counter-increment: series-item;
+  }
+
+  .series-nav-link {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    padding: 6px 0 6px 14px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+    transition: color 0.15s ease;
+  }
+
+  .series-nav-link::before {
+    content: counter(series-item, decimal-leading-zero);
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    line-height: 2;
+    color: var(--color-faint);
+  }
+
+  .series-nav-link:hover {
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  .series-nav-link[aria-current='page'] {
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  .series-nav-link[aria-current='page']::before {
+    color: var(--color-accent);
+  }
+
+  .series-nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: -1px;
+    width: 2px;
+    background: var(--color-accent);
+  }
+</style>

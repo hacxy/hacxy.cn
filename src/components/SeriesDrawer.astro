@@ -1,0 +1,191 @@
+---
+import type { Series } from '../utils/series'
+import SeriesNav from './SeriesNav.astro'
+
+interface Props {
+  series: Series
+  currentId: string
+}
+
+const { series, currentId } = Astro.props
+---
+
+<div class="series-drawer-root" data-series-drawer>
+  <button
+    class="series-drawer-toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="series-drawer"
+    aria-haspopup="dialog"
+    data-series-drawer-toggle
+  >
+    <span class="series-drawer-toggle-label">系列</span>
+    <span class="series-drawer-toggle-name">{series.name}</span>
+    <span class="series-drawer-toggle-chevron" aria-hidden="true"></span>
+  </button>
+  <div class="series-drawer-backdrop" data-series-drawer-backdrop hidden aria-hidden="true"></div>
+  <div
+    class="series-drawer-panel"
+    id="series-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label={`系列导航：${series.name}`}
+    tabindex="-1"
+    data-series-drawer-panel
+    hidden
+  >
+    <SeriesNav series={series} currentId={currentId} />
+  </div>
+</div>
+
+<script>
+  function setupSeriesDrawer(root: HTMLElement) {
+    const toggle = root.querySelector<HTMLButtonElement>('[data-series-drawer-toggle]')
+    const backdrop = root.querySelector<HTMLElement>('[data-series-drawer-backdrop]')
+    const panel = root.querySelector<HTMLElement>('[data-series-drawer-panel]')
+    if (!toggle || !backdrop || !panel) return
+
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true'
+
+    const open = () => {
+      toggle.setAttribute('aria-expanded', 'true')
+      backdrop.hidden = false
+      panel.hidden = false
+      panel.focus()
+    }
+
+    const close = (restoreFocus = true) => {
+      if (!isOpen()) return
+      toggle.setAttribute('aria-expanded', 'false')
+      backdrop.hidden = true
+      panel.hidden = true
+      if (restoreFocus) toggle.focus()
+    }
+
+    toggle.addEventListener('click', () => {
+      if (isOpen()) close()
+      else open()
+    })
+
+    backdrop.addEventListener('click', () => close())
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault()
+        close()
+      }
+    })
+
+    const wideQuery = window.matchMedia('(min-width: 961px)')
+    wideQuery.addEventListener('change', (event) => {
+      if (event.matches) close(false)
+    })
+  }
+
+  document
+    .querySelectorAll<HTMLElement>('[data-series-drawer]')
+    .forEach((root) => setupSeriesDrawer(root))
+</script>
+
+<style>
+  .series-drawer-root {
+    position: relative;
+    z-index: 40;
+    margin-bottom: 24px;
+  }
+
+  .series-drawer-toggle {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .series-drawer-toggle:hover {
+    border-color: var(--color-faint);
+  }
+
+  .series-drawer-toggle-label {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--color-faint);
+  }
+
+  .series-drawer-toggle-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .series-drawer-toggle-chevron {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid var(--color-muted);
+    border-bottom: 1px solid var(--color-muted);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .series-drawer-toggle[aria-expanded='true'] .series-drawer-toggle-chevron {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  .series-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgb(0 0 0 / 55%);
+  }
+
+  .series-drawer-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    left: 0;
+    z-index: 2;
+    max-height: min(70vh, 460px);
+    padding: 18px 18px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+  }
+
+  .series-drawer-panel:focus {
+    outline: none;
+  }
+
+  .series-drawer-backdrop[hidden],
+  .series-drawer-panel[hidden] {
+    display: none;
+  }
+
+  @media (min-width: 961px) {
+    .series-drawer-root {
+      display: none;
+    }
+  }
+</style>

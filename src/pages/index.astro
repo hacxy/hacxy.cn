@@ -8,11 +8,11 @@ import { sortPosts } from '../utils/posts'
 import { aggregateTags, tagHref } from '../utils/tags'
 
 const { profile, contacts } = site
-const posts = sortPosts(await getCollection('blog'))
+const posts = sortPosts(await getCollection('posts'))
 const allTags = aggregateTags(posts)
 ---
 
-<BaseLayout title="首页" description={profile.intro} wide>
+<BaseLayout title="首页" description={profile.intro} layout="wide">
   <div class="home">
     <aside class="rail" aria-label="个人信息">
       <div class="identity">

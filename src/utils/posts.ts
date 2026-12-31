@@ -1,16 +1,23 @@
 import type { CollectionEntry } from 'astro:content'
 
-export type Post = CollectionEntry<'blog'>
+export type Post = CollectionEntry<'posts'>
 
-/** 文章页地址：`/posts/<slug>` */
+/** 文章页地址：`/posts/<id>`，`id` 为文章相对内容根的路径 */
 export const postHref = (post: Post) => `/posts/${post.id}`
 
-/** 文章统一排序：按发布日期降序，同日期以 id 字典序作为确定的次级排序 */
-export const sortPosts = (posts: Post[]) =>
-  [...posts].sort(
-    (a, b) =>
-      b.data.date.valueOf() - a.data.date.valueOf() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  )
+/**
+ * 文章排序比较器：`direction` 为 `asc` 时早发布的在前、`desc` 时新发布的在前；
+ * 同日期以 id 字典序作为确定的次级排序。
+ */
+export const comparePosts =
+  (direction: 'asc' | 'desc') =>
+  (a: Post, b: Post): number => {
+    const delta = (a.data.date.valueOf() - b.data.date.valueOf()) * (direction === 'asc' ? 1 : -1)
+    return delta || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  }
+
+/** 文章统一排序：按发布日期降序 */
+export const sortPosts = (posts: Post[]) => [...posts].sort(comparePosts('desc'))
 
 export interface AdjacentPosts {
   prev?: Post
