@@ -396,13 +396,13 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
       margin-top: 14px;
     }
 
-    .rail-tags {
+    .content {
       order: 3;
+      min-width: 0;
     }
 
-    .content {
+    .rail-tags {
       order: 4;
-      min-width: 0;
     }
 
     .rail-contacts {
@@ -410,10 +410,12 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     }
 
     .content,
+    .rail-tags,
     .rail-contacts {
       margin-top: 28px;
     }
 
+    .rail-tags .rail-label,
     .rail-contacts .rail-label {
       margin-top: 0;
     }
