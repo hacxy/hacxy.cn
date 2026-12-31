@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import { Icon } from 'astro-icon/components'
 import SignatureMark from '../components/SignatureMark.astro'
 import { site } from '../data/site'
 
@@ -12,10 +13,10 @@ interface Props {
 
 const { title, description = `${site.profile.name} 的个人站点`, wide = false } = Astro.props
 const navItems = [
-  { href: '/', label: '首页' },
-  { href: '/posts', label: '文章' },
-  { href: '/tags', label: '标签' },
-  { href: '/about', label: '关于' },
+  { href: '/', label: '首页', icon: 'lucide:house' },
+  { href: '/posts', label: '文章', icon: 'lucide:file-text' },
+  { href: '/tags', label: '标签', icon: 'lucide:tag' },
+  { href: '/about', label: '关于', icon: 'lucide:user' },
 ]
 const normalizePath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
 const currentPath = normalizePath(Astro.url.pathname)
@@ -41,6 +42,7 @@ const isActive = (href: string) =>
         <nav>
           {navItems.map((item) => (
             <a href={item.href} class:list={['nav-link', { active: isActive(item.href) }]}>
+              <Icon name={item.icon} width={14} height={14} aria-hidden="true" />
               {item.label}
             </a>
           ))}
@@ -96,7 +98,14 @@ const isActive = (href: string) =>
   }
 
   .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     color: var(--color-muted);
+  }
+
+  .nav-link > :global(svg) {
+    flex-shrink: 0;
   }
 
   .nav-link:hover {

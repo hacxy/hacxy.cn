@@ -1,0 +1,159 @@
+---
+import type { Post } from '../utils/posts'
+import { postTitle } from '../utils/posts'
+import { normalizeTag, tagHref } from '../utils/tags'
+
+interface Props {
+  posts: Post[]
+}
+
+const { posts } = Astro.props
+const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
+---
+
+<ol class="post-list">
+  {posts.map((post, i) => (
+    <li>
+      <div class="post-row">
+        <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
+        <a class="post-title" href={`/posts/${post.id}`}>
+          {postTitle(post)}
+          {i === 0 && <span class="badge">最新</span>}
+        </a>
+        <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+        <span class="post-desc">{post.data.description}</span>
+        <span class="post-tags">
+          {post.data.tags.map((tag) => (
+            <a class="post-tag" href={tagHref(tag)}>
+              #{normalizeTag(tag)}
+            </a>
+          ))}
+        </span>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .post-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'idx title time'
+      'idx desc tags';
+    column-gap: 12px;
+    row-gap: 1px;
+    align-items: baseline;
+    padding: 9px 0;
+    color: inherit;
+  }
+
+  .post-row:hover {
+    text-decoration: none;
+  }
+
+  .post-idx {
+    grid-area: idx;
+    align-self: start;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+  }
+
+  .post-title {
+    grid-area: title;
+    min-width: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 600;
+    color: inherit;
+    transition: color 0.15s ease;
+  }
+
+  .post-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .post-title:hover {
+    text-decoration: none;
+  }
+
+  .post-row:hover .post-title {
+    color: var(--color-accent);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    vertical-align: middle;
+    padding: 1px 7px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  .post-desc {
+    grid-area: desc;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.84rem;
+    color: var(--color-muted);
+    line-height: 1.5;
+  }
+
+  .post-tags {
+    grid-area: tags;
+    position: relative;
+    z-index: 1;
+    justify-self: end;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-faint);
+  }
+
+  .post-tag {
+    color: inherit;
+    transition: color 0.15s ease;
+  }
+
+  .post-tag:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .post-row time {
+    grid-area: time;
+    justify-self: end;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .post-row {
+      grid-template-columns: 1.4rem minmax(0, 1fr) auto;
+      column-gap: 8px;
+      padding: 8px 0;
+    }
+  }
+</style>

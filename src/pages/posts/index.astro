@@ -1,86 +1,20 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
-import { postTitle } from '../../utils/posts'
-import { normalizeTag, tagHref } from '../../utils/tags'
+import PostList from '../../components/PostList.astro'
+import { sortPosts } from '../../utils/tags'
 
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-)
+const posts = sortPosts(await getCollection('blog'))
 ---
 
 <BaseLayout title="文章" description="Hacxy 的文章">
   <h1>文章</h1>
-  <ul class="post-list">
-    {posts.map((post) => (
-      <li>
-        <div class="post-head">
-          <a href={`/posts/${post.id}`}>{postTitle(post)}</a>
-          <time datetime={post.data.date.toISOString()}>
-            {post.data.date.toISOString().slice(0, 10)}
-          </time>
-        </div>
-        <p>{post.data.description}</p>
-        <div class="tags">
-          {post.data.tags.map((tag) => (
-            <a class="tag" href={tagHref(tag)}>
-              #{normalizeTag(tag)}
-            </a>
-          ))}
-        </div>
-      </li>
-    ))}
-  </ul>
+  <PostList posts={posts} />
 </BaseLayout>
 
 <style>
   h1 {
     font-size: 1.6rem;
     margin: 0 0 24px;
-  }
-
-  .post-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .post-list li {
-    padding: 18px 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .post-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .post-head a {
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-
-  .post-head time {
-    color: var(--color-muted);
-    font-size: 0.85rem;
-    white-space: nowrap;
-  }
-
-  p {
-    margin: 6px 0;
-    color: var(--color-muted);
-    font-size: 0.9rem;
-  }
-
-  .tags {
-    display: flex;
-    gap: 8px;
-  }
-
-  .tag {
-    font-size: 0.8rem;
-    color: var(--color-accent);
   }
 </style>
