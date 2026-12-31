@@ -7,8 +7,8 @@ const posts = (await getCollection('blog')).sort(
 )
 ---
 
-<BaseLayout title="博客" description="Hacxy 的博客文章">
-  <h1>博客</h1>
+<BaseLayout title="文章" description="Hacxy 的文章">
+  <h1>文章</h1>
   <ul class="post-list">
     {posts.map((post) => (
       <li>
