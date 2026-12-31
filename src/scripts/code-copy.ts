@@ -3,6 +3,8 @@ const COPIED_LABEL = '已复制'
 const FAILED_LABEL = '复制失败'
 const FEEDBACK_DURATION = 2000
 
+let nextCodeBlockId = 0
+
 /** 兼容方案：隐藏 textarea + execCommand('copy')，用于 Clipboard API 不可用或被拒绝时 */
 function fallbackCopy(text: string): boolean {
   const textarea = document.createElement('textarea')
@@ -38,7 +40,7 @@ async function copyText(text: string): Promise<boolean> {
       await clipboard.writeText(text)
       return true
     } catch {
-      // Clipboard API 被拒绝或失败时继续走兼容方案
+      return fallbackCopy(text)
     }
   }
   return fallbackCopy(text)
@@ -51,18 +53,32 @@ function enhancePre(pre: HTMLPreElement) {
   const wrapper = document.createElement('div')
   wrapper.className = 'code-block'
 
+  const contextId = `code-copy-context-${nextCodeBlockId++}`
+  const context = document.createElement('span')
+  context.className = 'code-copy-context'
+  context.id = contextId
+  context.textContent = '复制代码'
+
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'code-copy-button'
   button.textContent = COPY_LABEL
-  button.setAttribute('aria-label', '复制代码')
+  button.setAttribute('aria-describedby', contextId)
+
+  const status = document.createElement('span')
+  status.className = 'code-copy-status'
+  status.setAttribute('role', 'status')
+  status.setAttribute('aria-live', 'polite')
+  status.setAttribute('aria-atomic', 'true')
 
   let timer: number | undefined
   const showFeedback = (label: string) => {
     button.textContent = label
+    status.textContent = label
     if (timer !== undefined) window.clearTimeout(timer)
     timer = window.setTimeout(() => {
       button.textContent = COPY_LABEL
+      status.textContent = ''
       timer = undefined
     }, FEEDBACK_DURATION)
   }
@@ -73,13 +89,14 @@ function enhancePre(pre: HTMLPreElement) {
   })
 
   pre.replaceWith(wrapper)
-  wrapper.append(pre, button)
+  wrapper.append(pre, button, context, status)
 }
 
-/** 文章详情页正文渐进增强：为每个代码块注入复制按钮，行内代码不受影响 */
+/** 文章详情页正文渐进增强：为每个代码块注入复制按钮 */
 export function initCodeCopy() {
-  const prose = document.querySelector('.prose')
-  if (!prose) return
+  const prose = document.querySelector<HTMLElement>('.prose')
+  if (!prose || prose.dataset.codeCopyReady === 'true') return
+  prose.dataset.codeCopyReady = 'true'
   for (const pre of prose.querySelectorAll('pre')) {
     enhancePre(pre)
   }

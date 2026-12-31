@@ -1,17 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const DEFAULT_FIXTURE = '/posts/fixtures'
-const SERIES_FIXTURE = '/posts/fixtures/article-detail'
-
-const WIDE_IMAGE = '/images/fixtures/wide.png'
-const TALL_IMAGE = '/images/fixtures/tall.png'
-const SMALL_IMAGE = '/images/fixtures/small.png'
-const LINKED_IMAGE = '/images/fixtures/linked.png'
-
-const PROSE_IMAGES_LOADED = () => {
-  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'))
-  return images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0)
-}
+import {
+  DEFAULT_FIXTURE,
+  LINKED_IMAGE,
+  SERIES_FIXTURE,
+  SMALL_IMAGE,
+  TALL_IMAGE,
+  WIDE_IMAGE,
+  gotoFixture,
+} from './helpers'
 
 interface ImageMetrics {
   naturalWidth: number
@@ -51,9 +48,7 @@ const layouts = [
 for (const layout of layouts) {
   test.describe(`文章详情页正文图片尺寸约束 - ${layout.name}`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 720 })
-      await page.goto(layout.path)
-      await page.waitForFunction(PROSE_IMAGES_LOADED)
+      await gotoFixture(page, layout.path)
     })
 
     test('宽幅正文图片不超过正文容器宽度且保持宽高比', async ({ page }) => {

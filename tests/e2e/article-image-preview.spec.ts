@@ -1,21 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-const DEFAULT_FIXTURE = '/posts/fixtures'
-const SERIES_FIXTURE = '/posts/fixtures/article-detail'
-const WIDE_IMAGE = '/images/fixtures/wide.png'
-const SMALL_IMAGE = '/images/fixtures/small.png'
-const LINKED_IMAGE = '/images/fixtures/linked.png'
-
-const PROSE_IMAGES_LOADED = () => {
-  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'))
-  return images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0)
-}
-
-async function gotoFixture(page: Page, path = DEFAULT_FIXTURE) {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto(path)
-  await page.waitForFunction(PROSE_IMAGES_LOADED)
-}
+import {
+  DEFAULT_FIXTURE,
+  LINKED_IMAGE,
+  SERIES_FIXTURE,
+  SMALL_IMAGE,
+  WIDE_IMAGE,
+  gotoFixture,
+} from './helpers'
 
 test.describe('文章详情页正文图片预览蒙层', () => {
   test.beforeEach(async ({ page }) => {
@@ -126,6 +118,21 @@ test.describe('文章详情页正文图片预览蒙层', () => {
     await page.keyboard.press('Escape')
     await expect(lightbox).toHaveCount(0)
     await expect(trigger).toBeFocused()
+  })
+
+  test('聚焦图片后按 Enter 或空格打开预览，关闭后焦点还原到触发图片', async ({ page }) => {
+    const trigger = page.locator(`.prose img[src="${WIDE_IMAGE}"]`)
+    for (const key of ['Enter', 'Space']) {
+      await trigger.focus()
+      await expect(trigger).toBeFocused()
+      await page.keyboard.press(key)
+
+      const lightbox = page.locator('.pswp')
+      await expect(lightbox).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(lightbox).toHaveCount(0)
+      await expect(trigger).toBeFocused()
+    }
   })
 
   test('系列布局文章详情页同样支持图片预览', async ({ page }) => {
