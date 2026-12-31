@@ -430,14 +430,15 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
       margin-top: 0;
     }
 
+    .rail-tags .rail-label {
+      padding-top: 0;
+      border-top: 0;
+    }
+
     .post-row {
       grid-template-columns: 1.4rem minmax(0, 1fr) auto;
       column-gap: 8px;
       padding: 8px 0;
-    }
-
-    .post-list li + li {
-      border-top: 0;
     }
   }
 </style>
