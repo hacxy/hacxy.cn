@@ -2,46 +2,82 @@
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import PostNav from '../../components/PostNav.astro'
+import SeriesNav from '../../components/SeriesNav.astro'
 import { adjacentPosts, postTitle } from '../../utils/posts'
+import { postSeries } from '../../utils/series'
 import { normalizeTag, tagHref } from '../../utils/tags'
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts')
+  const [posts, seriesEntries] = await Promise.all([
+    getCollection('posts'),
+    getCollection('series'),
+  ])
   const adjacent = new Map(posts.map((post) => [post.id, adjacentPosts(posts, post)]))
   return posts.map((post) => ({
     params: { path: post.id },
-    props: { post, adjacent: adjacent.get(post.id)! },
+    props: {
+      post,
+      adjacent: adjacent.get(post.id)!,
+      series: postSeries(post, posts, seriesEntries),
+    },
   }))
 }
 
-const { post, adjacent } = Astro.props
+const { post, adjacent, series } = Astro.props
 const { Content } = await render(post)
 const title = postTitle(post)
 ---
 
-<BaseLayout title={title} description={post.data.description}>
-  <article>
-    <header class="post-header">
-      <h1>{title}</h1>
-      <div class="meta">
-        <time datetime={post.data.date.toISOString()}>
-          {post.data.date.toISOString().slice(0, 10)}
-        </time>
-        {post.data.tags.map((tag) => (
-          <a class="tag" href={tagHref(tag)}>
-            #{normalizeTag(tag)}
-          </a>
-        ))}
+<BaseLayout title={title} description={post.data.description} width={series ? 'series' : 'default'}>
+  <div class={series ? 'series-page' : undefined}>
+    {series && (
+      <aside class="series-sidebar" aria-label="系列导航">
+        <SeriesNav series={series} currentId={post.id} />
+      </aside>
+    )}
+    <article>
+      <header class="post-header">
+        <h1>{title}</h1>
+        <div class="meta">
+          <time datetime={post.data.date.toISOString()}>
+            {post.data.date.toISOString().slice(0, 10)}
+          </time>
+          {post.data.tags.map((tag) => (
+            <a class="tag" href={tagHref(tag)}>
+              #{normalizeTag(tag)}
+            </a>
+          ))}
+        </div>
+      </header>
+      <div class="prose">
+        <Content />
       </div>
-    </header>
-    <div class="prose">
-      <Content />
-    </div>
-    <PostNav adjacent={adjacent} />
-  </article>
+      <PostNav adjacent={adjacent} />
+    </article>
+  </div>
 </BaseLayout>
 
 <style>
+  .series-page {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: start;
+    gap: 56px;
+  }
+
+  .series-sidebar {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  article {
+    min-width: 0;
+  }
+
   .post-header {
     margin-bottom: 32px;
     padding-bottom: 20px;
@@ -79,5 +115,16 @@ const title = postTitle(post)
 
   .prose :global(code) {
     font-size: 0.9em;
+  }
+
+  /* 窄屏先隐藏侧边栏，抽屉导航由后续改动接入 */
+  @media (max-width: 960px) {
+    .series-page {
+      display: block;
+    }
+
+    .series-sidebar {
+      display: none;
+    }
   }
 </style>
