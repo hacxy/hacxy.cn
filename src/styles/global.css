@@ -9,6 +9,8 @@
   --content-width: 720px;
   --series-sidebar-width: 230px;
   --series-sidebar-gap: 56px;
+  /* 站点顶栏高度（垂直内边距 + 导航行高 + 底边框），供吸顶侧边栏偏移 */
+  --header-height: 66px;
   /* 层级约定：正文 < 顶栏 < 左上角品牌标记 < 抽屉蒙层（抽屉蒙层须高于 --z-header） */
   --z-header: 20;
   --z-brand: 30;
@@ -24,6 +26,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html.series-drawer-open {
+  overflow: hidden;
 }
 
 body {

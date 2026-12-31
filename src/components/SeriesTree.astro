@@ -69,6 +69,24 @@ const containsCurrent = (node: SeriesTreeNode): boolean =>
   ))}
 </ul>
 
+<script>
+  document.addEventListener('click', (event) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+
+    const toggle = target.closest<HTMLButtonElement>('[data-series-folder-toggle]')
+    if (!toggle) return
+
+    const contentId = toggle.getAttribute('aria-controls')
+    const content = contentId ? document.getElementById(contentId) : null
+    if (!content) return
+
+    const expanded = toggle.getAttribute('aria-expanded') === 'true'
+    toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true')
+    content.hidden = expanded
+  })
+</script>
+
 <style>
   .series-tree-list {
     margin: 0;

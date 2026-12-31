@@ -41,6 +41,7 @@ const isActive = (href: string) =>
     </a>
     <header class="site-header">
       <div class="header-inner">
+        <slot name="header-leading" />
         <nav>
           {navItems.map((item) => (
             <a
@@ -84,6 +85,7 @@ const isActive = (href: string) =>
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 8px;
     padding: 20px 16px;
   }
 
@@ -130,6 +132,35 @@ const isActive = (href: string) =>
 
   .nav-link.active {
     color: var(--color-accent);
+  }
+
+  @media (max-width: 640px) {
+    .header-inner {
+      padding: 20px 12px 20px 46px;
+    }
+
+    nav {
+      gap: 8px;
+    }
+
+    .nav-link {
+      gap: 4px;
+    }
+  }
+
+  @media (max-width: 362px) {
+    .header-inner {
+      gap: 4px;
+      padding: 20px 8px 20px 44px;
+    }
+
+    nav {
+      gap: 3px;
+    }
+
+    .nav-link {
+      gap: 1px;
+    }
   }
 
   .wide {

@@ -26,27 +26,6 @@ const { tree, currentId, idPrefix = 'series-tree' } = Astro.props
   />
 </nav>
 
-<script>
-  function setupSeriesNav(nav: HTMLElement) {
-    if (nav.dataset.seriesNavReady === 'true') return
-    nav.dataset.seriesNavReady = 'true'
-
-    nav.querySelectorAll<HTMLButtonElement>('[data-series-folder-toggle]').forEach((toggle) => {
-      toggle.addEventListener('click', () => {
-        const contentId = toggle.getAttribute('aria-controls')
-        const content = contentId ? document.getElementById(contentId) : null
-        if (!content) return
-
-        const expanded = toggle.getAttribute('aria-expanded') === 'true'
-        toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true')
-        content.hidden = expanded
-      })
-    })
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-series-nav]').forEach((nav) => setupSeriesNav(nav))
-</script>
-
 <style>
   .series-nav-label {
     margin: 0 0 6px;
