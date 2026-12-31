@@ -7,8 +7,6 @@ tags:
   - 文章
 ---
 
-# Hello World
-
 这是用 Astro 内容集合渲染的第一篇 Markdown。
 
 ## 代码高亮
