@@ -1,0 +1,141 @@
+---
+import { PAGE_SIZE, pageItems, paginationHref } from '../utils/pagination'
+
+interface Props {
+  currentPage: number
+  totalPages: number
+  basePath: string
+  /** 标签页的当前标签（已归一），文章页不传 */
+  tag?: string
+}
+
+const { currentPage, totalPages, basePath, tag } = Astro.props
+const pages = pageItems(currentPage, totalPages)
+const prevPage = currentPage - 1
+const nextPage = currentPage + 1
+---
+
+<nav
+  class="pagination"
+  aria-label="分页"
+  data-pagination-root
+  data-base-path={basePath}
+  data-tag={tag}
+  data-current-page={currentPage}
+  data-total-pages={totalPages}
+  data-page-size={PAGE_SIZE}
+>
+  {prevPage >= 1 ? (
+    <a
+      class="pagination-item pagination-step"
+      href={paginationHref(basePath, prevPage, tag)}
+      data-page={prevPage}
+    >
+      上一页
+    </a>
+  ) : (
+    <span class="pagination-item pagination-step is-disabled" aria-disabled="true">
+      上一页
+    </span>
+  )}
+
+  {pages.map((token) =>
+    token === 'ellipsis' ? (
+      <span class="pagination-ellipsis" aria-hidden="true">
+        …
+      </span>
+    ) : token === currentPage ? (
+      <span class="pagination-item is-current" aria-current="page" data-page={token}>
+        {token}
+      </span>
+    ) : (
+      <a class="pagination-item" href={paginationHref(basePath, token, tag)} data-page={token}>
+        {token}
+      </a>
+    ),
+  )}
+
+  {nextPage <= totalPages ? (
+    <a
+      class="pagination-item pagination-step"
+      href={paginationHref(basePath, nextPage, tag)}
+      data-page={nextPage}
+    >
+      下一页
+    </a>
+  ) : (
+    <span class="pagination-item pagination-step is-disabled" aria-disabled="true">
+      下一页
+    </span>
+  )}
+</nav>
+
+<script>
+  import { initPagination } from '../scripts/pagination'
+
+  initPagination()
+</script>
+
+<style>
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-muted);
+  }
+
+  /* 翻页器条目由共用客户端脚本重建，使用 :global 让服务端与脚本生成的元素共用样式 */
+  .pagination :global(.pagination-item) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.9em;
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .pagination :global(a.pagination-item:hover) {
+    color: var(--color-accent);
+    border-color: var(--color-border);
+    text-decoration: none;
+  }
+
+  .pagination :global(.pagination-item.is-current) {
+    color: var(--color-accent);
+    border-color: var(--color-border);
+  }
+
+  .pagination :global(.pagination-item.is-disabled) {
+    color: var(--color-faint);
+    cursor: default;
+  }
+
+  .pagination :global(.pagination-ellipsis) {
+    padding: 3px 2px;
+    color: var(--color-faint);
+    user-select: none;
+  }
+
+  @media (max-width: 760px) {
+    .pagination {
+      gap: 4px;
+    }
+
+    .pagination :global(.pagination-item) {
+      padding: 3px 6px;
+    }
+  }
+</style>

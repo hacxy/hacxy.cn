@@ -7,16 +7,18 @@ interface Props {
   posts: Post[]
   /** 最多展示的篇数，不传时展示全部（按传入顺序取前 N 篇） */
   limit?: number
+  /** 是否作为客户端分页列表（全部条目仍在 HTML 中，由共用脚本按页隐藏） */
+  paginated?: boolean
 }
 
-const { posts, limit } = Astro.props
+const { posts, limit, paginated = false } = Astro.props
 const visiblePosts = limit === undefined ? posts : posts.slice(0, limit)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 ---
 
-<ol class="post-list">
+<ol class="post-list" data-pagination-list={paginated ? 'true' : undefined}>
   {visiblePosts.map((post, i) => (
-    <li>
+    <li data-pagination-item={paginated ? 'true' : undefined}>
       <div class="post-row">
         <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
         <div class="post-main">
@@ -50,6 +52,10 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .post-list li[hidden] {
+    display: none;
   }
 
   .post-row {

@@ -1,15 +1,19 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import Pagination from '../../components/Pagination.astro'
 import PostList from '../../components/PostList.astro'
+import { totalPagesOf } from '../../utils/pagination'
 import { sortPosts } from '../../utils/posts'
 
 const posts = sortPosts(await getCollection('posts'))
+const totalPages = totalPagesOf(posts.length)
 ---
 
 <BaseLayout title="文章" description="Hacxy 的文章">
   <h1>文章</h1>
-  <PostList posts={posts} />
+  <PostList posts={posts} paginated />
+  <Pagination currentPage={1} totalPages={totalPages} basePath="/posts" />
 </BaseLayout>
 
 <style>
