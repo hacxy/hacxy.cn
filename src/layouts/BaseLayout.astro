@@ -27,7 +27,7 @@ const isActive = (href: string) =>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/webp" href={site.profile.avatar} />
     <title>{title} | {site.profile.name}</title>
@@ -113,9 +113,11 @@ const isActive = (href: string) =>
   }
 
   .site-footer {
+    width: 100%;
     margin-top: 72px;
     padding-top: 20px;
     padding-bottom: 28px;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--color-border);
     font-family: var(--font-mono);
     font-size: 0.75rem;

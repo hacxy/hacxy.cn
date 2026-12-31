@@ -21,6 +21,10 @@
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-fg);
@@ -49,4 +53,9 @@ button:focus-visible {
   max-width: var(--content-width);
   margin: 0 auto;
   padding: 0 24px;
+}
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
 }
