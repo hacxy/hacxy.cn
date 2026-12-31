@@ -4,6 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import PostNav from '../../components/PostNav.astro'
 import SeriesNav from '../../components/SeriesNav.astro'
 import SeriesDrawer from '../../components/SeriesDrawer.astro'
+import SeriesTrigger from '../../components/SeriesTrigger.astro'
 import { adjacentPosts, postTitle } from '../../utils/posts'
 import { postSeriesTree } from '../../utils/series'
 import { normalizeTag, tagHref } from '../../utils/tags'
@@ -34,6 +35,11 @@ const title = postTitle(post)
   description={post.data.description}
   layout={seriesTree ? 'series' : 'default'}
 >
+  {seriesTree && (
+    <Fragment slot="header-leading">
+      <SeriesTrigger />
+    </Fragment>
+  )}
   <div class={seriesTree ? 'series-page' : undefined}>
     {seriesTree && (
       <aside class="series-sidebar" aria-label="系列导航">
@@ -41,7 +47,6 @@ const title = postTitle(post)
       </aside>
     )}
     <article>
-      {seriesTree && <SeriesDrawer tree={seriesTree} currentId={post.id} />}
       <header class="post-header">
         <h1>{title}</h1>
         <div class="meta">
@@ -63,6 +68,7 @@ const title = postTitle(post)
       <PostNav adjacent={adjacent} />
     </article>
   </div>
+  {seriesTree && <SeriesDrawer tree={seriesTree} currentId={post.id} />}
 </BaseLayout>
 
 <style>
@@ -75,9 +81,9 @@ const title = postTitle(post)
 
   .series-sidebar {
     position: sticky;
-    top: 24px;
+    top: calc(var(--header-height) + 24px);
     align-self: start;
-    max-height: calc(100vh - 48px);
+    max-height: calc(100vh - var(--header-height) - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -126,10 +132,11 @@ const title = postTitle(post)
   }
 
   /*
-   * 系列布局的 960px/961px 断点在三处耦合，改动需同步：
-   * 1. 本规则隐藏侧边栏，改由正文顶部的按钮打开抽屉导航；
-   * 2. SeriesDrawer.astro 样式里的 min-width: 961px 规则在宽屏隐藏按钮与抽屉；
-   * 3. SeriesDrawer.astro 脚本里 matchMedia('(min-width: 961px)') 在拉宽时关闭抽屉。
+   * 系列导航的 960px/961px 断点在三处耦合，改动需同步：
+   * 1. 本规则隐藏桌面侧边栏；
+   * 2. SeriesTrigger.astro 的 max-width: 960px 规则显示顶栏系列按钮；
+   * 3. SeriesDrawer.astro 样式的 min-width: 961px 规则隐藏抽屉，脚本里的
+   *    matchMedia('(min-width: 961px)') 在拉宽时自动关闭抽屉。
    */
   @media (max-width: 960px) {
     .series-page {

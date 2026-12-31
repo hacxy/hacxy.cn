@@ -1,6 +1,7 @@
 ---
+import { Icon } from 'astro-icon/components'
 import type { SeriesTreeNode } from '../utils/series'
-import SeriesNav from './SeriesNav.astro'
+import SeriesTree from './SeriesTree.astro'
 
 interface Props {
   tree: SeriesTreeNode
@@ -10,181 +11,212 @@ interface Props {
 const { tree, currentId } = Astro.props
 ---
 
-<div class="series-drawer-root" data-series-drawer>
-  <button
-    class="series-drawer-toggle"
-    type="button"
-    aria-expanded="false"
-    aria-controls="series-drawer"
-    aria-haspopup="dialog"
-    data-series-drawer-toggle
-  >
-    <span class="series-drawer-toggle-label">系列</span>
-    <span class="series-drawer-toggle-name">{tree.name}</span>
-    <span class="series-drawer-toggle-chevron" aria-hidden="true"></span>
-  </button>
-  <div class="series-drawer-backdrop" data-series-drawer-backdrop hidden aria-hidden="true"></div>
+<div class="series-drawer" data-series-drawer>
   <div
-    class="series-drawer-panel"
+    class="series-drawer-overlay"
+    data-series-drawer-overlay
+    data-open="false"
+    aria-hidden="true"
+  ></div>
+  <div
     id="series-drawer"
+    class="series-drawer-panel"
     role="dialog"
     aria-modal="true"
-    aria-label={`系列导航：${tree.name}`}
+    aria-labelledby="series-drawer-eyebrow series-drawer-title"
     tabindex="-1"
     data-series-drawer-panel
-    hidden
+    data-open="false"
   >
-    <SeriesNav tree={tree} currentId={currentId} idPrefix="series-drawer-tree" />
+    <div class="series-drawer-header">
+      <div class="series-drawer-heading">
+        <p class="series-drawer-eyebrow" id="series-drawer-eyebrow">
+          系列
+        </p>
+        <h2 class="series-drawer-title" id="series-drawer-title">
+          {tree.name}
+        </h2>
+      </div>
+      <button
+        class="series-drawer-close"
+        type="button"
+        aria-label="关闭系列导航"
+        data-series-drawer-close
+      >
+        <Icon name="lucide:x" width={18} height={18} aria-hidden="true" />
+      </button>
+    </div>
+    <div class="series-drawer-body">
+      <SeriesTree
+        nodes={tree.children}
+        posts={tree.posts}
+        currentId={currentId}
+        idPrefix="series-drawer-tree"
+        depth={0}
+      />
+    </div>
   </div>
 </div>
 
 <script>
-  function setupSeriesDrawer(root: HTMLElement) {
-    const toggle = root.querySelector<HTMLButtonElement>('[data-series-drawer-toggle]')
-    const backdrop = root.querySelector<HTMLElement>('[data-series-drawer-backdrop]')
-    const panel = root.querySelector<HTMLElement>('[data-series-drawer-panel]')
-    if (!toggle || !backdrop || !panel) return
+  const trigger = document.querySelector<HTMLButtonElement>('[data-series-drawer-trigger]')
+  const drawer = document.querySelector<HTMLElement>('[data-series-drawer]')
+  const overlay = drawer?.querySelector<HTMLElement>('[data-series-drawer-overlay]')
+  const panel = drawer?.querySelector<HTMLElement>('[data-series-drawer-panel]')
+  const closeButton = drawer?.querySelector<HTMLButtonElement>('[data-series-drawer-close]')
 
-    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true'
+  if (trigger && drawer && overlay && panel && closeButton) {
+    let open = false
 
-    const open = () => {
-      toggle.setAttribute('aria-expanded', 'true')
-      backdrop.hidden = false
-      panel.hidden = false
-      panel.focus()
+    const setOpen = (next: boolean, restoreFocus = true) => {
+      if (open === next) return
+      open = next
+      trigger.setAttribute('aria-expanded', String(open))
+      overlay.dataset.open = String(open)
+      panel.dataset.open = String(open)
+      document.documentElement.classList.toggle('series-drawer-open', open)
+
+      if (open) {
+        panel.focus()
+      } else if (restoreFocus) {
+        trigger.focus()
+      }
     }
 
-    const close = (restoreFocus = true) => {
-      if (!isOpen()) return
-      toggle.setAttribute('aria-expanded', 'false')
-      backdrop.hidden = true
-      panel.hidden = true
-      if (restoreFocus) toggle.focus()
-    }
-
-    toggle.addEventListener('click', () => {
-      if (isOpen()) close()
-      else open()
-    })
-
-    backdrop.addEventListener('click', () => close())
+    trigger.addEventListener('click', () => setOpen(!open))
+    closeButton.addEventListener('click', () => setOpen(false))
+    overlay.addEventListener('click', () => setOpen(false))
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen()) {
+      if (event.key === 'Escape' && open) {
         event.preventDefault()
-        close()
+        setOpen(false)
       }
     })
 
     const wideQuery = window.matchMedia('(min-width: 961px)')
     wideQuery.addEventListener('change', (event) => {
-      if (event.matches) close(false)
+      if (event.matches) setOpen(false, false)
     })
   }
-
-  document
-    .querySelectorAll<HTMLElement>('[data-series-drawer]')
-    .forEach((root) => setupSeriesDrawer(root))
 </script>
 
 <style>
-  .series-drawer-root {
-    position: relative;
-    z-index: 40;
-    margin-bottom: 24px;
-  }
-
-  .series-drawer-toggle {
-    position: relative;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: var(--color-bg);
-    color: var(--color-fg);
-    font: inherit;
-    font-size: 0.88rem;
-    line-height: 1.4;
-    text-align: left;
-    cursor: pointer;
-    transition:
-      border-color 0.15s ease,
-      color 0.15s ease;
-  }
-
-  .series-drawer-toggle:hover {
-    border-color: var(--color-faint);
-  }
-
-  .series-drawer-toggle-label {
-    flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    color: var(--color-faint);
-  }
-
-  .series-drawer-toggle-name {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .series-drawer-toggle-chevron {
-    flex-shrink: 0;
-    width: 7px;
-    height: 7px;
-    border-right: 1px solid var(--color-muted);
-    border-bottom: 1px solid var(--color-muted);
-    transform: translateY(-2px) rotate(45deg);
-    transition: transform 0.15s ease;
-  }
-
-  .series-drawer-toggle[aria-expanded='true'] .series-drawer-toggle-chevron {
-    transform: translateY(2px) rotate(-135deg);
-  }
-
-  .series-drawer-backdrop {
+  .series-drawer-overlay {
     position: fixed;
     inset: 0;
-    z-index: 1;
+    z-index: var(--z-drawer-overlay);
     background: rgb(0 0 0 / 55%);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  .series-drawer-overlay[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0s;
   }
 
   .series-drawer-panel {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
+    position: fixed;
+    top: 0;
+    bottom: 0;
     left: 0;
-    z-index: 2;
-    max-height: min(70vh, 460px);
-    padding: 18px 18px 20px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    z-index: calc(var(--z-drawer-overlay) + 1);
+    display: flex;
+    flex-direction: column;
+    width: min(85vw, 320px);
+    height: 100%;
+    height: 100dvh;
     background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+    border-right: 1px solid var(--color-border);
+    box-shadow: 12px 0 36px rgb(0 0 0 / 40%);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  .series-drawer-panel[data-open='true'] {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0s;
   }
 
   .series-drawer-panel:focus {
     outline: none;
   }
 
-  .series-drawer-backdrop[hidden],
-  .series-drawer-panel[hidden] {
-    display: none;
+  .series-drawer-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 16px 14px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .series-drawer-heading {
+    min-width: 0;
+  }
+
+  .series-drawer-eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    color: var(--color-faint);
+  }
+
+  .series-drawer-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--color-fg);
+    overflow-wrap: anywhere;
+  }
+
+  .series-drawer-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: -4px -4px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .series-drawer-close:hover {
+    color: var(--color-fg);
+  }
+
+  .series-drawer-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   @media (min-width: 961px) {
-    .series-drawer-root {
+    .series-drawer-overlay,
+    .series-drawer-panel {
       display: none;
     }
   }
