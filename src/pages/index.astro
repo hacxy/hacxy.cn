@@ -10,6 +10,10 @@ import { aggregateTags, tagHref } from '../utils/tags'
 const { profile, contacts } = site
 const posts = sortPosts(await getCollection('posts'))
 const allTags = aggregateTags(posts)
+
+const HOME_POST_LIMIT = 8
+const HOME_TAG_LIMIT = 10
+const visibleTags = allTags.slice(0, HOME_TAG_LIMIT)
 ---
 
 <BaseLayout title="首页" description={profile.intro} layout="wide">
@@ -51,7 +55,7 @@ const allTags = aggregateTags(posts)
         <div class="rail-tags">
           <p class="rail-label">标签</p>
           <div class="tag-list" aria-label="全部标签">
-            {allTags.map((tag) => (
+            {visibleTags.map((tag) => (
               <a class="tag-chip" href={tagHref(tag.name)}>
                 #{tag.name}
               </a>
@@ -74,7 +78,7 @@ const allTags = aggregateTags(posts)
             <Icon name="lucide:arrow-right" width={13} height={13} aria-hidden="true" />
           </a>
         </header>
-        <PostList posts={posts} />
+        <PostList posts={posts} limit={HOME_POST_LIMIT} />
       </section>
     </div>
   </div>
