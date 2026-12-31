@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css'
 import SignatureMark from '../components/SignatureMark.astro'
+import { site } from '../data/site'
 
 interface Props {
   title: string
@@ -9,7 +10,7 @@ interface Props {
   wide?: boolean
 }
 
-const { title, description = 'Hacxy 的个人站点', wide = false } = Astro.props
+const { title, description = `${site.profile.name} 的个人站点`, wide = false } = Astro.props
 const navItems = [
   { href: '/', label: '首页' },
   { href: '/posts', label: '文章' },
@@ -28,11 +29,11 @@ const isActive = (href: string) =>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <link rel="icon" type="image/webp" href="/images/avatar.webp" />
-    <title>{title} | Hacxy</title>
+    <link rel="icon" type="image/webp" href={site.profile.avatar} />
+    <title>{title} | {site.profile.name}</title>
   </head>
   <body>
-    <a class="brand" href="/" aria-label="Hacxy 首页">
+    <a class="brand" href="/" aria-label={`${site.profile.name} 首页`}>
       <SignatureMark />
     </a>
     <header class="site-header">
@@ -50,7 +51,9 @@ const isActive = (href: string) =>
       <slot />
     </main>
     <footer class="container site-footer">
-      <p>&copy; {new Date().getFullYear()} Hacxy</p>
+      <p>
+        &copy; {new Date().getFullYear()} {site.profile.name}
+      </p>
     </footer>
   </body>
 </html>

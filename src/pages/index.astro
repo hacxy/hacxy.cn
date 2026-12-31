@@ -2,56 +2,68 @@
 import { Icon } from 'astro-icon/components'
 import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import { profile, social, nowItems, lanes, siteMeta } from '../data/site'
+import { site } from '../data/site'
 import { postTitle } from '../utils/posts'
-import { aggregateTags, normalizeTag, tagHref } from '../utils/tags'
+import { aggregateTags, normalizeTag, sortPosts, tagHref } from '../utils/tags'
 
-const posts = (await getCollection('blog')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-)
+const { profile, contacts } = site
+const posts = sortPosts(await getCollection('blog'))
 const allTags = aggregateTags(posts)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
-const isExternal = (href: string) => href.startsWith('http')
 ---
 
 <BaseLayout title="首页" description={profile.intro} wide>
   <div class="home">
     <aside class="rail" aria-label="个人信息">
-      <img class="avatar" src={profile.avatar} alt="Hacxy 的头像" width="112" height="112" />
+      <img
+        class="avatar"
+        src={profile.avatar}
+        alt={`${profile.name} 的头像`}
+        width="112"
+        height="112"
+      />
       <h1>{profile.name}</h1>
       <p class="role">{profile.role}</p>
       <p class="intro">{profile.intro}</p>
 
-      <nav class="rail-nav" aria-label="页面索引">
-        <a href="#section-posts">
-          <span>01</span>文章
-        </a>
-        <a href="#section-now">
-          <span>02</span>最近
-        </a>
-        <a href="#section-lanes">
-          <span>03</span>去别处
-        </a>
-        <a href="#section-contact">
-          <span>04</span>联系
-        </a>
-      </nav>
-
-      <p class="rail-label">META</p>
-      <dl class="meta">
-        {siteMeta.map((item) => (
-          <div>
-            <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
-          </div>
+      <p class="rail-label">联系</p>
+      <ul class="contacts" aria-label="联系方式">
+        {contacts.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              aria-label={item.label}
+              title={item.label}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener' : undefined}
+            >
+              <Icon name={item.icon} width={17} height={17} aria-hidden="true" />
+            </a>
+          </li>
         ))}
-      </dl>
+      </ul>
+
+      {allTags.length > 0 && (
+        <div class="rail-tags">
+          <p class="rail-label">标签</p>
+          <div class="tag-list" aria-label="全部标签">
+            {allTags.map((tag) => (
+              <a class="tag-chip" href={tagHref(tag.name)}>
+                #{tag.name}
+              </a>
+            ))}
+          </div>
+          <a class="tag-all" href="/tags">
+            全部标签
+            <Icon name="lucide:arrow-right" width={12} height={12} aria-hidden="true" />
+          </a>
+        </div>
+      )}
     </aside>
 
     <div class="content">
-      <section class="block" id="section-posts">
+      <section aria-label="文章">
         <header class="block-head">
-          <span class="index">01</span>
           <h2>文章</h2>
           <a class="head-link" href="/posts">
             全部 {posts.length} 篇
@@ -82,85 +94,6 @@ const isExternal = (href: string) => href.startsWith('http')
             </li>
           ))}
         </ol>
-        {allTags.length > 0 && (
-          <div class="tag-index">
-            <span class="tag-index-label">标签索引</span>
-            {allTags.map((tag) => (
-              <a class="tag-chip" href={tagHref(tag.name)}>
-                #{tag.name}
-              </a>
-            ))}
-            <a class="tag-all" href="/tags">
-              全部标签
-              <Icon name="lucide:arrow-right" width={12} height={12} aria-hidden="true" />
-            </a>
-          </div>
-        )}
-      </section>
-
-      <section class="block" id="section-now">
-        <header class="block-head">
-          <span class="index">02</span>
-          <h2>最近</h2>
-        </header>
-        <dl class="now">
-          {nowItems.map((item) => (
-            <div>
-              <dt>{item.label}</dt>
-              <dd>{item.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section class="block" id="section-lanes">
-        <header class="block-head">
-          <span class="index">03</span>
-          <h2>去别处</h2>
-        </header>
-        <ul class="lanes">
-          {lanes.map((lane) => (
-            <li>
-              <a
-                href={lane.href}
-                target={isExternal(lane.href) ? '_blank' : undefined}
-                rel={isExternal(lane.href) ? 'noopener' : undefined}
-              >
-                <span class="lane-icon">
-                  <Icon name={lane.icon} width={16} height={16} aria-hidden="true" />
-                </span>
-                <span class="lane-main">
-                  <span class="lane-title">{lane.label}</span>
-                  <span class="lane-desc">{lane.desc}</span>
-                </span>
-                <Icon name="lucide:arrow-up-right" width={15} height={15} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section class="block" id="section-contact">
-        <header class="block-head">
-          <span class="index">04</span>
-          <h2>联系</h2>
-        </header>
-        <ul class="contacts">
-          {social.map((item) => (
-            <li>
-              <a
-                href={item.href}
-                target={item.external ? '_blank' : undefined}
-                rel={item.external ? 'noopener' : undefined}
-              >
-                <Icon name={item.icon} width={16} height={16} aria-hidden="true" />
-                <span class="contact-label">{item.label}</span>
-                <span class="contact-handle">{item.handle}</span>
-                <Icon name="lucide:arrow-up-right" width={14} height={14} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   </div>
@@ -172,11 +105,6 @@ const isExternal = (href: string) => href.startsWith('http')
     grid-template-columns: 230px minmax(0, 1fr);
     align-items: start;
     gap: 56px;
-  }
-
-  .rail {
-    position: sticky;
-    top: 32px;
   }
 
   .avatar {
@@ -211,86 +139,82 @@ const isExternal = (href: string) => href.startsWith('http')
     color: var(--color-muted);
   }
 
-  .rail-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 24px 0;
-    padding: 14px 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-  }
-
-  .rail-nav a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 3px 0;
-    color: var(--color-muted);
-  }
-
-  .rail-nav a:hover {
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-
-  .rail-nav span {
-    font-size: 0.68rem;
-    color: var(--color-faint);
-    font-variant-numeric: tabular-nums;
-  }
-
   .rail-label {
-    margin: 0 0 10px;
+    margin: 24px 0 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
     font-family: var(--font-mono);
     font-size: 0.66rem;
     letter-spacing: 0.16em;
     color: var(--color-faint);
   }
 
-  .meta {
+  .contacts {
+    list-style: none;
     margin: 0;
+    padding: 0;
     display: flex;
-    flex-direction: column;
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .contacts a {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-muted);
+    transition: color 0.15s ease;
+  }
+
+  .contacts a:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .contacts a > :global(svg) {
+    flex-shrink: 0;
+  }
+
+  .rail-tags .rail-label {
+    margin-bottom: 10px;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  .tag-chip {
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-muted);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .tag-chip:hover {
+    color: var(--color-accent);
+    border-color: var(--color-faint);
+    text-decoration: none;
+  }
+
+  .tag-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
     font-family: var(--font-mono);
     font-size: 0.72rem;
-  }
-
-  .meta div {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .meta dt {
-    color: var(--color-faint);
-  }
-
-  .meta dd {
-    margin: 0;
     color: var(--color-muted);
-    text-align: right;
   }
 
-  .content {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .block {
-    padding: 0 0 34px;
-    margin-bottom: 34px;
-    border-bottom: 1px solid var(--color-border);
-    scroll-margin-top: 24px;
-  }
-
-  .block:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-    padding-bottom: 0;
+  .tag-all:hover {
+    color: var(--color-accent);
+    text-decoration: none;
   }
 
   .block-head {
@@ -298,13 +222,6 @@ const isExternal = (href: string) => href.startsWith('http')
     align-items: baseline;
     gap: 12px;
     margin-bottom: 20px;
-  }
-
-  .index {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--color-faint);
-    font-variant-numeric: tabular-nums;
   }
 
   h2 {
@@ -435,164 +352,6 @@ const isExternal = (href: string) => href.startsWith('http')
     padding-top: 3px;
   }
 
-  .tag-index {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 18px;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-  }
-
-  .tag-index-label {
-    color: var(--color-faint);
-  }
-
-  .tag-chip {
-    padding: 2px 9px;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    color: var(--color-muted);
-    transition:
-      color 0.15s ease,
-      border-color 0.15s ease;
-  }
-
-  .tag-chip:hover {
-    color: var(--color-accent);
-    border-color: var(--color-faint);
-    text-decoration: none;
-  }
-
-  .tag-all {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--color-muted);
-  }
-
-  .tag-all:hover {
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-
-  .now {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .now div {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-    gap: 12px;
-    align-items: baseline;
-  }
-
-  .now dt {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--color-faint);
-  }
-
-  .now dd {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--color-muted);
-  }
-
-  .lanes,
-  .contacts {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .lanes li + li,
-  .contacts li + li {
-    border-top: 1px solid var(--color-border);
-  }
-
-  .lanes a,
-  .contacts a {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 0;
-    color: inherit;
-  }
-
-  .lanes a:hover,
-  .contacts a:hover {
-    text-decoration: none;
-  }
-
-  .lane-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    color: var(--color-fg);
-    flex-shrink: 0;
-  }
-
-  .lane-main {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-  }
-
-  .lane-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    transition: color 0.15s ease;
-  }
-
-  .lane-desc {
-    font-size: 0.82rem;
-    color: var(--color-muted);
-  }
-
-  .lanes a:hover .lane-title,
-  .contacts a:hover .contact-label {
-    color: var(--color-accent);
-  }
-
-  .lanes a > :global(svg),
-  .contacts a > :global(svg:last-child) {
-    color: var(--color-faint);
-  }
-
-  .contacts a > :global(svg:first-child) {
-    color: var(--color-muted);
-    flex-shrink: 0;
-  }
-
-  .contact-label {
-    font-size: 0.92rem;
-    font-weight: 600;
-    width: 5.5rem;
-    flex-shrink: 0;
-    transition: color 0.15s ease;
-  }
-
-  .contact-handle {
-    flex: 1;
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--color-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   @media (max-width: 760px) {
     .home {
       grid-template-columns: minmax(0, 1fr);
@@ -600,7 +359,6 @@ const isExternal = (href: string) => href.startsWith('http')
     }
 
     .rail {
-      position: static;
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       column-gap: 16px;
@@ -623,27 +381,14 @@ const isExternal = (href: string) => href.startsWith('http')
     }
 
     .intro,
-    .rail-nav,
     .rail > .rail-label,
-    .rail > .meta {
+    .contacts,
+    .rail-tags {
       grid-column: 1 / -1;
     }
 
     .intro {
       margin-top: 14px;
-    }
-
-    .rail-nav {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 6px 16px;
-      margin: 16px 0;
-      padding: 12px 0;
-    }
-
-    .rail > .rail-label,
-    .rail > .meta {
-      display: none;
     }
 
     .post-row {
