@@ -13,10 +13,11 @@ interface Props {
 
 const { title, description = site.title, wide = false } = Astro.props
 const navItems = [
-  { href: '/', label: '首页', icon: 'lucide:house' },
-  { href: '/posts', label: '文章', icon: 'lucide:file-text' },
-  { href: '/tags', label: '标签', icon: 'lucide:tag' },
-  { href: '/about', label: '关于', icon: 'lucide:user' },
+  { href: '/', label: '首页', icon: 'lucide:house', newTab: false },
+  { href: '/posts', label: '文章', icon: 'lucide:file-text', newTab: false },
+  { href: '/tags', label: '标签', icon: 'lucide:tag', newTab: false },
+  { href: '/about', label: '关于', icon: 'lucide:user', newTab: false },
+  { href: '/rss.xml', label: 'RSS', icon: 'lucide:rss', newTab: true },
 ]
 const normalizePath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
 const currentPath = normalizePath(Astro.url.pathname)
@@ -31,6 +32,7 @@ const isActive = (href: string) =>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <link rel="icon" type="image/webp" href={site.profile.avatar} />
+    <link rel="alternate" type="application/rss+xml" title={site.title} href="/rss.xml" />
     <title>{title} | {site.profile.name}</title>
   </head>
   <body>
@@ -41,7 +43,12 @@ const isActive = (href: string) =>
       <div class="header-inner">
         <nav>
           {navItems.map((item) => (
-            <a href={item.href} class:list={['nav-link', { active: isActive(item.href) }]}>
+            <a
+              href={item.href}
+              class:list={['nav-link', { active: isActive(item.href) }]}
+              target={item.newTab ? '_blank' : undefined}
+              rel={item.newTab ? 'noopener' : undefined}
+            >
               <Icon name={item.icon} width={14} height={14} aria-hidden="true" />
               {item.label}
             </a>
