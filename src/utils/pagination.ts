@@ -1,7 +1,6 @@
 /** 全站唯一的分页篇数：文章页与标签页（含标签筛选结果）共用 */
 export const PAGE_SIZE = 10
 
-/** 页数不超过该值时全部显示页码，不出现省略号 */
 const FULL_PAGE_LIMIT = 7
 
 export type PageToken = number | 'ellipsis'
@@ -18,10 +17,6 @@ export function totalPagesOf(itemCount: number, pageSize = PAGE_SIZE): number {
   return Math.max(1, Math.ceil(itemCount / pageSize))
 }
 
-/**
- * 解析并钳制原始 page 值：
- * 缺失、非数字、小于 1 一律落到第 1 页；超过最后一页钳制到最后一页。
- */
 export function clampPage(rawPage: string | number | null | undefined, totalPages: number): number {
   const total = Math.max(1, Math.floor(totalPages))
   if (rawPage === null || rawPage === undefined) return 1
@@ -35,10 +30,9 @@ export function clampPage(rawPage: string | number | null | undefined, totalPage
   return Math.min(Math.floor(parsed), total)
 }
 
-/** 按页码切片：页码越界时先钳制到有效范围，返回当前页条目、合法页码与总页数 */
 export function slicePage<T>(
   items: readonly T[],
-  page: number,
+  page: string | number | null | undefined,
   pageSize = PAGE_SIZE,
 ): PageResult<T> {
   const totalPages = totalPagesOf(items.length, pageSize)
@@ -51,10 +45,7 @@ export function slicePage<T>(
   }
 }
 
-/**
- * 翻页器页码序列：页数较少时显示全部页码；页数较多时只保留首页、末页与当前页 ±1，
- * 中间的空隙用 `'ellipsis'` 占位。
- */
+/** 页数多时只保留首页、末页与当前页 ±1，避免翻页器在窄屏折行 */
 export function pageItems(currentPage: number, totalPages: number): PageToken[] {
   const total = Math.max(1, Math.floor(totalPages))
   const current = clampPage(currentPage, total)
@@ -79,7 +70,7 @@ export function pageItems(currentPage: number, totalPages: number): PageToken[] 
 }
 
 /**
- * 分页链接：基础路径 + 可选标签（调用方传入已归一的标签）+ 页码；
+ * `tag` 是要写进 URL 的标签原文（按传入值编码，归一化只用于匹配）；
  * 第 1 页省略 `page` 参数，查询参数顺序固定为 `tag`、`page`。
  */
 export function paginationHref(basePath: string, page: number, tag?: string): string {

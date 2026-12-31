@@ -1,11 +1,11 @@
 ---
-import { PAGE_SIZE, pageItems, paginationHref } from '../utils/pagination'
+import { pageItems, paginationHref } from '../utils/pagination'
 
 interface Props {
   currentPage: number
   totalPages: number
   basePath: string
-  /** 标签页的当前标签（已归一），文章页不传 */
+  /** 写进链接 URL 的标签原文；当前服务端构建不传，保留为已知标签时渲染的服务端入口 */
   tag?: string
 }
 
@@ -15,15 +15,8 @@ const prevPage = currentPage - 1
 const nextPage = currentPage + 1
 ---
 
-<nav
-  class="pagination"
-  aria-label="分页"
-  data-pagination-root
-  data-base-path={basePath}
-  data-current-page={currentPage}
-  data-total-pages={totalPages}
-  data-page-size={PAGE_SIZE}
->
+{/* 标记结构需与 src/scripts/pagination.ts 的 renderPagination 保持同步（客户端会就地重建翻页器） */}
+<nav class="pagination" aria-label="分页" data-pagination-root data-base-path={basePath}>
   {prevPage >= 1 ? (
     <a
       class="pagination-item pagination-step"
