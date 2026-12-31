@@ -71,6 +71,12 @@ const title = postTitle(post)
   )}
 </BaseLayout>
 
+<script>
+  import { initCodeCopy } from '../../scripts/code-copy'
+
+  initCodeCopy()
+</script>
+
 <style>
   .series-page {
     display: grid;
@@ -140,6 +146,41 @@ const title = postTitle(post)
 
   .prose :global(code) {
     font-size: 0.9em;
+  }
+
+  .prose :global(.code-block) {
+    position: relative;
+  }
+
+  .prose :global(.code-copy-button) {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    cursor: pointer;
+    opacity: 0.55;
+  }
+
+  .prose :global(.code-copy-button:hover),
+  .prose :global(.code-copy-button:focus-visible) {
+    border-color: var(--color-muted);
+    color: var(--color-fg);
+    opacity: 1;
+  }
+
+  /* 触屏设备没有 hover，复制按钮始终清晰可见可点 */
+  @media (hover: none), (pointer: coarse) {
+    .prose :global(.code-copy-button) {
+      opacity: 1;
+    }
   }
 
   /*
