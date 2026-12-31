@@ -1,0 +1,599 @@
+---
+// 原型变体 C：档案索引 / 分栏 — 左侧固定身份栏 + 右侧编号分区，信息密度最高
+import { Icon } from 'astro-icon/components'
+import type { CollectionEntry } from 'astro:content'
+import { profile, social, nowItems, lanes, siteMeta, fmtDate } from './data'
+
+interface Props {
+  posts: CollectionEntry<'blog'>[]
+}
+const { posts } = Astro.props
+const allTags = [...new Set(posts.flatMap((p) => p.data.tags))]
+---
+
+<div class="vc">
+  <aside class="rail" aria-label="个人信息">
+    <img class="avatar" src={profile.avatar} alt="Hacxy 的头像" width="112" height="112" />
+    <h1>{profile.name}</h1>
+    <p class="role">{profile.role}</p>
+    <p class="intro">{profile.intro}</p>
+
+    <nav class="rail-nav" aria-label="页面索引">
+      <a href="#section-posts">
+        <span>01</span>文章
+      </a>
+      <a href="#section-now">
+        <span>02</span>最近
+      </a>
+      <a href="#section-lanes">
+        <span>03</span>去别处
+      </a>
+      <a href="#section-contact">
+        <span>04</span>联系
+      </a>
+    </nav>
+
+    <p class="rail-label">META</p>
+    <dl class="meta">
+      {siteMeta.map((item) => (
+        <div>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </aside>
+
+  <div class="content">
+    <section class="block" id="section-posts">
+      <header class="block-head">
+        <span class="index">01</span>
+        <h2>文章</h2>
+        <a class="head-link" href="/blog">
+          全部 {posts.length} 篇
+          <Icon name="lucide:arrow-right" width={13} height={13} aria-hidden="true" />
+        </a>
+      </header>
+      <ol class="post-list">
+        {posts.map((post, i) => (
+          <li>
+            <a class="post-row" href={`/blog/${post.id}`}>
+              <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
+              <span class="post-main">
+                <span class="post-title">
+                  {post.data.title}
+                  {i === 0 && <span class="badge">最新</span>}
+                </span>
+                <span class="post-desc">{post.data.description}</span>
+                <span class="post-tags">
+                  {post.data.tags.map((tag) => (
+                    <span>#{tag}</span>
+                  ))}
+                </span>
+              </span>
+              <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+            </a>
+          </li>
+        ))}
+      </ol>
+      {allTags.length > 0 && (
+        <div class="tag-index">
+          <span class="tag-index-label">标签索引</span>
+          {allTags.map((tag) => (
+            <span class="tag-chip">#{tag}</span>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <section class="block" id="section-now">
+      <header class="block-head">
+        <span class="index">02</span>
+        <h2>最近</h2>
+      </header>
+      <dl class="now">
+        {nowItems.map((item) => (
+          <div>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="block" id="section-lanes">
+      <header class="block-head">
+        <span class="index">03</span>
+        <h2>去别处</h2>
+      </header>
+      <ul class="lanes">
+        {lanes.map((lane) => (
+          <li>
+            <a
+              href={lane.href}
+              target={lane.href.startsWith('http') ? '_blank' : undefined}
+              rel={lane.href.startsWith('http') ? 'noopener' : undefined}
+            >
+              <span class="lane-icon">
+                <Icon name={lane.icon} width={16} height={16} aria-hidden="true" />
+              </span>
+              <span class="lane-main">
+                <span class="lane-title">{lane.label}</span>
+                <span class="lane-desc">{lane.desc}</span>
+              </span>
+              <Icon name="lucide:arrow-up-right" width={15} height={15} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block" id="section-contact">
+      <header class="block-head">
+        <span class="index">04</span>
+        <h2>联系</h2>
+      </header>
+      <ul class="contacts">
+        {social.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener' : undefined}
+            >
+              <Icon name={item.icon} width={16} height={16} aria-hidden="true" />
+              <span class="contact-label">{item.label}</span>
+              <span class="contact-handle">{item.handle}</span>
+              <Icon name="lucide:arrow-up-right" width={14} height={14} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</div>
+
+<style>
+  .vc {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: start;
+    gap: 56px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 32px;
+  }
+
+  .avatar {
+    display: block;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    margin-bottom: 18px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .role {
+    margin: 5px 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-muted);
+  }
+
+  .intro {
+    margin: 16px 0 0;
+    font-size: 0.86rem;
+    line-height: 1.75;
+    color: var(--color-muted);
+  }
+
+  .rail-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 24px 0;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .rail-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+    color: var(--color-muted);
+  }
+
+  .rail-nav a:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .rail-nav span {
+    font-size: 0.68rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rail-label {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+    color: var(--color-faint);
+  }
+
+  .meta {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .meta div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .meta dt {
+    color: var(--color-faint);
+  }
+
+  .meta dd {
+    margin: 0;
+    color: var(--color-muted);
+    text-align: right;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .block {
+    padding: 0 0 34px;
+    margin-bottom: 34px;
+    border-bottom: 1px solid var(--color-border);
+    scroll-margin-top: 24px;
+  }
+
+  .block:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .block-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .index {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .head-link {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-muted);
+  }
+
+  .head-link:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .post-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .post-list li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .post-row {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding: 16px 0;
+    color: inherit;
+  }
+
+  .post-row:hover {
+    text-decoration: none;
+  }
+
+  .post-idx {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+    padding-top: 3px;
+  }
+
+  .post-main {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .post-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.02rem;
+    font-weight: 600;
+    transition: color 0.15s ease;
+  }
+
+  .post-row:hover .post-title {
+    color: var(--color-accent);
+  }
+
+  .badge {
+    padding: 1px 7px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  .post-desc {
+    font-size: 0.86rem;
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  .post-tags {
+    display: flex;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-faint);
+  }
+
+  .post-row time {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding-top: 3px;
+  }
+
+  .tag-index {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .tag-index-label {
+    color: var(--color-faint);
+  }
+
+  .tag-chip {
+    padding: 2px 9px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-muted);
+  }
+
+  .now {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .now div {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+  }
+
+  .now dt {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-faint);
+  }
+
+  .now dd {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  .lanes,
+  .contacts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .lanes li + li,
+  .contacts li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .lanes a,
+  .contacts a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    color: inherit;
+  }
+
+  .lanes a:hover,
+  .contacts a:hover {
+    text-decoration: none;
+  }
+
+  .lane-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    color: var(--color-fg);
+    flex-shrink: 0;
+  }
+
+  .lane-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .lane-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: color 0.15s ease;
+  }
+
+  .lane-desc {
+    font-size: 0.82rem;
+    color: var(--color-muted);
+  }
+
+  .lanes a:hover .lane-title,
+  .contacts a:hover .contact-label {
+    color: var(--color-accent);
+  }
+
+  .lanes a > :global(svg),
+  .contacts a > :global(svg:last-child) {
+    color: var(--color-faint);
+  }
+
+  .contacts a > :global(svg:first-child) {
+    color: var(--color-muted);
+    flex-shrink: 0;
+  }
+
+  .contact-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+    width: 5.5rem;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+  }
+
+  .contact-handle {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .vc {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .rail {
+      position: static;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 16px;
+      align-items: center;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 0;
+      grid-row: span 2;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+    }
+
+    .role {
+      margin: 2px 0 0;
+    }
+
+    .intro,
+    .rail-nav,
+    .rail > .rail-label,
+    .rail > .meta {
+      grid-column: 1 / -1;
+    }
+
+    .intro {
+      margin-top: 14px;
+    }
+
+    .rail-nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      margin: 16px 0;
+      padding: 12px 0;
+    }
+
+    .rail > .rail-label,
+    .rail > .meta {
+      display: none;
+    }
+
+    .post-row {
+      grid-template-columns: 1.6rem minmax(0, 1fr);
+    }
+
+    .post-row time {
+      grid-column: 2;
+      padding-top: 0;
+    }
+  }
+</style>

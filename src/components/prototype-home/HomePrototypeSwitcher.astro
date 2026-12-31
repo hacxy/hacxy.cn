@@ -1,0 +1,120 @@
+---
+// PROTOTYPE 切换器：仅开发环境渲染。固定底部居中，← / → 或方向键切换 ?variant=
+const variants = [
+  { key: 'A', name: '杂志编辑式' },
+  { key: 'B', name: '便当盒网格' },
+  { key: 'C', name: '档案索引' },
+]
+---
+
+<div class="proto-bar" data-proto-bar role="group" aria-label="首页布局原型切换">
+  <button type="button" data-proto-prev aria-label="上一个方案">
+    ←
+  </button>
+  <span class="proto-label" data-proto-label>
+    A (杂志编辑式)
+  </span>
+  <button type="button" data-proto-next aria-label="下一个方案">
+    →
+  </button>
+</div>
+
+<script define:vars={{ variants }}>
+  const keys = variants.map((v) => v.key)
+  const names = Object.fromEntries(variants.map((v) => [v.key, v.name]))
+  const panels = [...document.querySelectorAll('[data-home-variant]')]
+  const label = document.querySelector('[data-proto-label]')
+  const bar = document.querySelector('[data-proto-bar]')
+
+  if (bar && label && panels.length) {
+    const read = () => {
+      const raw = new URLSearchParams(location.search).get('variant')
+      const key = (raw || 'A').toUpperCase()
+      return keys.includes(key) ? key : 'A'
+    }
+    let current = read()
+
+    const render = (updateUrl = true) => {
+      panels.forEach((el) => {
+        el.hidden = el.dataset.homeVariant !== current
+      })
+      label.textContent = `${current} (${names[current]})`
+      if (updateUrl) {
+        const url = new URL(location.href)
+        url.searchParams.set('variant', current)
+        history.replaceState(null, '', url)
+      }
+    }
+
+    const go = (delta) => {
+      const i = keys.indexOf(current)
+      current = keys[(i + delta + keys.length) % keys.length]
+      render()
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+
+    bar.querySelector('[data-proto-prev]').addEventListener('click', () => go(-1))
+    bar.querySelector('[data-proto-next]').addEventListener('click', () => go(1))
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target
+      if (
+        t instanceof HTMLElement &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.tagName === 'SELECT' ||
+          t.isContentEditable)
+      ) {
+        return
+      }
+      e.preventDefault()
+      go(e.key === 'ArrowLeft' ? -1 : 1)
+    })
+
+    render(!new URLSearchParams(location.search).has('variant') ? false : true)
+  }
+</script>
+
+<style>
+  .proto-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 100;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: #f5f6f7;
+    color: #0b0d10;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  button {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: rgba(11, 13, 16, 0.08);
+  }
+
+  .proto-label {
+    min-width: 150px;
+    padding: 0 6px;
+    text-align: center;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,458 @@
+---
+// 原型变体 B：便当盒网格 — 信息卡片化，一屏扫完身份 / 文章 / 项目中转
+import { Icon } from 'astro-icon/components'
+import type { CollectionEntry } from 'astro:content'
+import { profile, social, nowItems, lanes, siteMeta, fmtDate } from './data'
+
+interface Props {
+  posts: CollectionEntry<'blog'>[]
+}
+const { posts } = Astro.props
+const [featured, ...others] = posts
+const allTags = [...new Set(posts.flatMap((p) => p.data.tags))]
+---
+
+<div class="vb">
+  <section class="card profile-card">
+    <div class="profile-top">
+      <img class="avatar" src={profile.avatar} alt="Hacxy 的头像" width="88" height="88" />
+      <div>
+        <p class="eyebrow">HELLO WORLD</p>
+        <h1>{profile.name}</h1>
+        <p class="role">{profile.role}</p>
+      </div>
+    </div>
+    <p class="intro">{profile.intro}</p>
+    <ul class="social">
+      {social.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener' : undefined}
+          >
+            <Icon name={item.icon} width={15} height={15} aria-hidden="true" />
+            {item.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="card now-card">
+    <p class="eyebrow">NOW / 最近在忙</p>
+    <dl>
+      {nowItems.map((item) => (
+        <div>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  {featured && (
+    <section class="card featured-card">
+      <p class="eyebrow">FEATURED / 精选文章</p>
+      <a class="featured-link" href={`/blog/${featured.id}`}>
+        <div class="featured-meta">
+          <time datetime={featured.data.date.toISOString()}>{fmtDate(featured.data.date)}</time>
+          {featured.data.tags.map((tag) => (
+            <span class="tag">#{tag}</span>
+          ))}
+        </div>
+        <h2>{featured.data.title}</h2>
+        <p>{featured.data.description}</p>
+        <span class="cta">
+          阅读全文
+          <Icon name="lucide:arrow-up-right" width={15} height={15} aria-hidden="true" />
+        </span>
+      </a>
+    </section>
+  )}
+
+  <section class="card posts-card">
+    <p class="eyebrow">RECENT / 更多文章</p>
+    <ol>
+      {others.map((post) => (
+        <li>
+          <a href={`/blog/${post.id}`}>
+            <span class="post-title">{post.data.title}</span>
+            <span class="post-desc">{post.data.description}</span>
+            <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <a class="all-link" href="/blog">
+      查看全部文章
+      <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
+    </a>
+  </section>
+
+  <section class="card tags-card">
+    <p class="eyebrow">TAGS / 标签</p>
+    <div class="tags">
+      {allTags.map((tag) => (
+        <span class="tag-pill">#{tag}</span>
+      ))}
+    </div>
+    <p class="eyebrow small-gap">META / 本站</p>
+    <dl class="meta">
+      {siteMeta.map((item) => (
+        <div>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  {lanes.map((lane) => (
+    <section class="card lane-card">
+      <span class="lane-icon">
+        <Icon name={lane.icon} width={18} height={18} aria-hidden="true" />
+      </span>
+      <h3>{lane.label}</h3>
+      <p>{lane.desc}</p>
+      <a
+        class="lane-link"
+        href={lane.href}
+        target={lane.href.startsWith('http') ? '_blank' : undefined}
+        rel={lane.href.startsWith('http') ? 'noopener' : undefined}
+      >
+        前往
+        <Icon name="lucide:arrow-up-right" width={14} height={14} aria-hidden="true" />
+      </a>
+    </section>
+  ))}
+</div>
+
+<style>
+  .vb {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    padding: 22px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--color-faint);
+    text-transform: uppercase;
+  }
+
+  .small-gap {
+    margin-top: 22px;
+  }
+
+  .profile-card {
+    grid-column: span 2;
+  }
+
+  .profile-top {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .role {
+    margin: 4px 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-muted);
+  }
+
+  .intro {
+    margin: 18px 0 0;
+    font-size: 0.92rem;
+    line-height: 1.75;
+    color: var(--color-muted);
+  }
+
+  .social {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .social a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-muted);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .social a:hover {
+    color: var(--color-accent);
+    border-color: var(--color-faint);
+    text-decoration: none;
+  }
+
+  .now-card dl,
+  .meta {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .now-card dl div,
+  .meta div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .now-card dt,
+  .meta dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-faint);
+  }
+
+  .now-card dd,
+  .meta dd {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-muted);
+    line-height: 1.55;
+  }
+
+  .featured-card {
+    grid-column: span 2;
+  }
+
+  .featured-link {
+    display: block;
+    color: inherit;
+  }
+
+  .featured-link:hover {
+    text-decoration: none;
+  }
+
+  .featured-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-muted);
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-muted);
+  }
+
+  h2 {
+    margin: 10px 0 8px;
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    transition: color 0.15s ease;
+  }
+
+  .featured-link:hover h2 {
+    color: var(--color-accent);
+  }
+
+  .featured-link p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .posts-card ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .posts-card li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .posts-card a {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 0;
+    color: inherit;
+  }
+
+  .posts-card a:hover {
+    text-decoration: none;
+  }
+
+  .post-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    transition: color 0.15s ease;
+  }
+
+  .posts-card a:hover .post-title {
+    color: var(--color-accent);
+  }
+
+  .post-desc {
+    font-size: 0.84rem;
+    color: var(--color-muted);
+  }
+
+  .posts-card time {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-faint);
+  }
+
+  .all-link,
+  .lane-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag-pill {
+    padding: 3px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-muted);
+  }
+
+  .lane-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lane-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    color: var(--color-fg);
+  }
+
+  .lane-card h3 {
+    margin: 14px 0 6px;
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+
+  .lane-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--color-muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  @media (max-width: 760px) {
+    .vb {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .profile-card,
+    .featured-card {
+      grid-column: span 2;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .vb {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile-card,
+    .featured-card {
+      grid-column: span 1;
+    }
+
+    .card {
+      padding: 18px;
+    }
+
+    .profile-top {
+      align-items: flex-start;
+    }
+
+    .avatar {
+      width: 64px;
+      height: 64px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+    }
+  }
+</style>

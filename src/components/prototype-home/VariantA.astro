@@ -1,0 +1,445 @@
+---
+// 原型变体 A：杂志编辑式 — 单栏大字号首屏 + 精选头条 + 下方信息带
+import { Icon } from 'astro-icon/components'
+import type { CollectionEntry } from 'astro:content'
+import { profile, social, nowItems, lanes, fmtDate } from './data'
+
+interface Props {
+  posts: CollectionEntry<'blog'>[]
+}
+const { posts } = Astro.props
+const [featured, ...others] = posts
+const allTags = [...new Set(posts.flatMap((p) => p.data.tags))]
+---
+
+<div class="va">
+  <header class="masthead">
+    <p class="kicker">HACXY · WRITING &amp; CODE</p>
+    <div class="masthead-row">
+      <img class="avatar" src={profile.avatar} alt="Hacxy 的头像" width="72" height="72" />
+      <div>
+        <h1>你好，我是 {profile.name}</h1>
+        <p class="role">{profile.role}</p>
+      </div>
+    </div>
+    <p class="intro">{profile.intro}</p>
+    <div class="masthead-links">
+      {social.map((item) => (
+        <a
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener' : undefined}
+        >
+          <Icon name={item.icon} width={15} height={15} aria-hidden="true" />
+          {item.label}
+        </a>
+      ))}
+    </div>
+  </header>
+
+  {featured && (
+    <section class="feature" aria-labelledby="va-feature-label">
+      <p class="section-label" id="va-feature-label">
+        精选文章 · FEATURED
+      </p>
+      <a class="feature-card" href={`/blog/${featured.id}`}>
+        <div class="feature-meta">
+          <time datetime={featured.data.date.toISOString()}>{fmtDate(featured.data.date)}</time>
+          {featured.data.tags.map((tag) => (
+            <span class="tag">#{tag}</span>
+          ))}
+        </div>
+        <h2 class="feature-title">{featured.data.title}</h2>
+        <p class="feature-desc">{featured.data.description}</p>
+        <span class="feature-cta">
+          阅读全文
+          <Icon name="lucide:arrow-right" width={15} height={15} aria-hidden="true" />
+        </span>
+      </a>
+    </section>
+  )}
+
+  <section aria-labelledby="va-recent-label">
+    <p class="section-label" id="va-recent-label">
+      最近文章 · RECENT
+    </p>
+    <ol class="list">
+      {others.map((post, i) => (
+        <li>
+          <a class="list-row" href={`/blog/${post.id}`}>
+            <span class="num">{String(i + 2).padStart(2, '0')}</span>
+            <span class="row-body">
+              <span class="row-title">{post.data.title}</span>
+              <span class="row-desc">{post.data.description}</span>
+            </span>
+            <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+          </a>
+        </li>
+      ))}
+      {others.length === 0 && (
+        <li class="empty">
+          更多文章正在路上，<a href="/blog">查看全部文章</a>。
+        </li>
+      )}
+    </ol>
+    <a class="more" href="/blog">
+      查看全部文章
+      <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
+    </a>
+  </section>
+
+  <section class="strip" aria-label="站点信息">
+    <div class="strip-col">
+      <p class="section-label">最近在忙 · NOW</p>
+      <dl class="now">
+        {nowItems.map((item) => (
+          <div>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+    <div class="strip-col">
+      <p class="section-label">标签 · TAGS</p>
+      <div class="tags">
+        {allTags.map((tag) => (
+          <span class="tag">#{tag}</span>
+        ))}
+      </div>
+      <p class="section-label strip-gap">去别处 · ELSEWHERE</p>
+      <ul class="lane-list">
+        {lanes.map((lane) => (
+          <li>
+            <a
+              href={lane.href}
+              target={lane.href.startsWith('http') ? '_blank' : undefined}
+              rel={lane.href.startsWith('http') ? 'noopener' : undefined}
+            >
+              <Icon name={lane.icon} width={14} height={14} aria-hidden="true" />
+              {lane.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<style>
+  .va {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+
+  .kicker,
+  .section-label {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--color-faint);
+    text-transform: uppercase;
+  }
+
+  .masthead {
+    padding-bottom: 36px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .masthead-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  .role {
+    margin: 6px 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--color-muted);
+  }
+
+  .intro {
+    max-width: 34em;
+    margin: 22px 0 0;
+    font-size: 1.02rem;
+    line-height: 1.8;
+    color: var(--color-muted);
+  }
+
+  .masthead-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 22px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .masthead-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--color-muted);
+  }
+
+  .masthead-links a:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .feature-card {
+    display: block;
+    padding: 26px 28px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    color: inherit;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .feature-card:hover {
+    border-color: var(--color-faint);
+    background: rgba(255, 255, 255, 0.04);
+    text-decoration: none;
+  }
+
+  .feature-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-muted);
+  }
+
+  .feature-meta time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-muted);
+  }
+
+  .feature-title {
+    margin: 12px 0 8px;
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  .feature-card:hover .feature-title {
+    color: var(--color-accent);
+  }
+
+  .feature-desc {
+    margin: 0;
+    max-width: 36em;
+    color: var(--color-muted);
+    font-size: 0.95rem;
+  }
+
+  .feature-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .list li {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .list-row {
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 16px;
+    padding: 18px 0;
+    color: inherit;
+  }
+
+  .list-row:hover {
+    text-decoration: none;
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .row-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    transition: color 0.15s ease;
+  }
+
+  .list-row:hover .row-title {
+    color: var(--color-accent);
+  }
+
+  .row-desc {
+    font-size: 0.88rem;
+    color: var(--color-muted);
+  }
+
+  .list-row time {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .empty {
+    padding: 18px 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px;
+    padding-top: 32px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .strip-gap {
+    margin-top: 26px;
+  }
+
+  .now {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .now div {
+    display: grid;
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .now dt {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-faint);
+  }
+
+  .now dd {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-muted);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tags .tag {
+    padding: 2px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-muted);
+  }
+
+  .lane-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .lane-list a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-muted);
+  }
+
+  .lane-list a:hover {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  @media (max-width: 720px) {
+    .va {
+      gap: 36px;
+    }
+
+    .feature-card {
+      padding: 20px;
+    }
+
+    .list-row {
+      grid-template-columns: 1.8rem minmax(0, 1fr);
+    }
+
+    .list-row time {
+      grid-column: 2;
+    }
+
+    .strip {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+</style>

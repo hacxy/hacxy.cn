@@ -1,291 +1,36 @@
 ---
-import { Icon } from 'astro-icon/components'
+// 首页布局原型：三个结构不同的方案，?variant=A|B|C 切换，底部悬浮条切换（仅 dev）。
+// 方案 A：杂志编辑式 / 方案 B：便当盒网格 / 方案 C：档案索引分栏
 import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import VariantA from '../components/prototype-home/VariantA.astro'
+import VariantB from '../components/prototype-home/VariantB.astro'
+import VariantC from '../components/prototype-home/VariantC.astro'
+import HomePrototypeSwitcher from '../components/prototype-home/HomePrototypeSwitcher.astro'
 
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 )
-const recentPosts = posts.slice(0, 5)
-const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
-
-const social = [
-  {
-    href: 'https://github.com/hacxy',
-    label: 'GitHub',
-    icon: 'simple-icons:github',
-    external: true,
-  },
-  {
-    href: 'https://space.bilibili.com/589367703',
-    label: '哔哩哔哩',
-    icon: 'simple-icons:bilibili',
-    external: true,
-  },
-  { href: '/rss.xml', label: 'RSS', icon: 'lucide:rss', external: false },
-]
+const isDev = import.meta.env.DEV
 ---
 
 <BaseLayout title="首页" wide>
-  <div class="home">
-    <section class="index" aria-labelledby="recent-label">
-      <h2 class="label" id="recent-label">
-        最近文章
-      </h2>
-      <ol class="rows">
-        {recentPosts.map((post, i) => (
-          <li>
-            <a class="row-link" href={`/blog/${post.id}`}>
-              <span class="num">{String(i + 1).padStart(2, '0')}</span>
-              <span class="row-main">
-                <span class="post-link">{post.data.title}</span>
-                <time class="date" datetime={post.data.date.toISOString()}>
-                  {fmtDate(post.data.date)}
-                </time>
-              </span>
-              <Icon
-                class="chevron"
-                name="lucide:arrow-up-right"
-                width={16}
-                height={16}
-                aria-hidden="true"
-              />
-            </a>
-          </li>
-        ))}
-      </ol>
-      <a class="more" href="/blog">
-        查看全部文章
-        <Icon name="lucide:arrow-right" width={14} height={14} aria-hidden="true" />
-      </a>
-    </section>
-
-    <aside class="profile" aria-label="个人信息">
-      <img class="avatar" src="/images/avatar.webp" alt="Hacxy 的头像" width="80" height="80" />
-      <h1>Hacxy</h1>
-      <p class="tagline">全栈开发者 · 开源项目作者</p>
-      <ul class="social">
-        {social.map((item) => (
-          <li>
-            <a
-              href={item.href}
-              target={item.external ? '_blank' : undefined}
-              rel={item.external ? 'noopener' : undefined}
-            >
-              <Icon name={item.icon} width={14} height={14} aria-hidden="true" />
-              <span>{item.label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </aside>
-  </div>
+  {isDev ? (
+    <>
+      <div data-home-variant="A">
+        <VariantA posts={posts} />
+      </div>
+      <div data-home-variant="B" hidden>
+        <VariantB posts={posts} />
+      </div>
+      <div data-home-variant="C" hidden>
+        <VariantC posts={posts} />
+      </div>
+      <HomePrototypeSwitcher />
+    </>
+  ) : (
+    <div data-home-variant="A">
+      <VariantA posts={posts} />
+    </div>
+  )}
 </BaseLayout>
-
-<style>
-  .home {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 200px;
-    align-items: start;
-    gap: 56px;
-  }
-
-  .profile {
-    position: sticky;
-    top: 32px;
-  }
-
-  .avatar {
-    display: block;
-    width: 80px;
-    height: 80px;
-    margin-bottom: 14px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-  }
-
-  .tagline {
-    margin: 4px 0 0;
-    font-size: 0.85rem;
-    line-height: 1.55;
-    color: var(--color-muted);
-  }
-
-  .social {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    margin: 18px 0 0;
-    padding: 0;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-  }
-
-  .social a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--color-muted);
-  }
-
-  .social a:hover {
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-
-  .label {
-    margin: 0 0 6px;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    color: var(--color-faint);
-  }
-
-  .rows {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .rows li {
-    margin: 0 -10px;
-  }
-
-  .row-link {
-    display: grid;
-    grid-template-columns: 1.9rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 14px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    color: inherit;
-    transition: background-color 0.15s ease;
-  }
-
-  .row-link:hover {
-    background: rgba(255, 255, 255, 0.06);
-    text-decoration: none;
-  }
-
-  .num {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    color: var(--color-faint);
-    font-variant-numeric: tabular-nums;
-    transition: color 0.15s ease;
-  }
-
-  .row-main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 14px;
-  }
-
-  .post-link {
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: var(--color-fg);
-    transition: color 0.15s ease;
-  }
-
-  .row-link:hover .post-link {
-    color: var(--color-accent);
-  }
-
-  .row-link:hover .num {
-    color: var(--color-muted);
-  }
-
-  .date {
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .chevron {
-    color: var(--color-faint);
-    transition:
-      color 0.15s ease,
-      transform 0.15s ease;
-  }
-
-  .row-link:hover .chevron {
-    color: var(--color-accent);
-    transform: translate(2px, -2px);
-  }
-
-  .more {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 14px;
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-  }
-
-  @media (max-width: 720px) {
-    .home {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 30px;
-    }
-
-    .profile {
-      order: -1;
-      position: static;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      column-gap: 14px;
-    }
-
-    .avatar {
-      width: 56px;
-      height: 56px;
-      margin-bottom: 0;
-    }
-
-    h1 {
-      font-size: 1.2rem;
-    }
-
-    .tagline {
-      flex-basis: 100%;
-      order: 3;
-    }
-
-    .social {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      flex-basis: 100%;
-      order: 4;
-      margin-top: 0;
-    }
-
-    .rows li {
-      margin: 0 -8px;
-    }
-
-    .row-link {
-      grid-template-columns: 1.7rem minmax(0, 1fr) auto;
-      gap: 10px;
-      padding: 7px 8px;
-    }
-
-    .post-link {
-      font-size: 1rem;
-    }
-  }
-</style>
