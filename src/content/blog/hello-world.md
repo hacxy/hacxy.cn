@@ -1,11 +1,12 @@
 ---
-title: Hello World
 description: 第一篇文章，用于验证 Astro 内容集合与 Markdown 渲染
 date: 2026-01-01
 tags:
   - astro
   - 文章
 ---
+
+# Hello World
 
 这是用 Astro 内容集合渲染的第一篇 Markdown。
 

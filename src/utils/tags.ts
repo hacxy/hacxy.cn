@@ -1,6 +1,4 @@
-import type { CollectionEntry } from 'astro:content'
-
-export type Post = CollectionEntry<'blog'>
+import type { Post } from './posts'
 
 /** 标签归一：去空格 + 小写，展示、URL 与筛选用同一个值 */
 export const normalizeTag = (tag: string) => tag.trim().toLowerCase()

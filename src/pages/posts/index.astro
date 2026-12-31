@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import { postTitle } from '../../utils/posts'
 import { normalizeTag, tagHref } from '../../utils/tags'
 
 const posts = (await getCollection('blog')).sort(
@@ -14,7 +15,7 @@ const posts = (await getCollection('blog')).sort(
     {posts.map((post) => (
       <li>
         <div class="post-head">
-          <a href={`/posts/${post.id}`}>{post.data.title}</a>
+          <a href={`/posts/${post.id}`}>{postTitle(post)}</a>
           <time datetime={post.data.date.toISOString()}>
             {post.data.date.toISOString().slice(0, 10)}
           </time>

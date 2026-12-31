@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components'
 import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { profile, social, nowItems, lanes, siteMeta } from '../data/site'
+import { postTitle } from '../utils/posts'
 import { aggregateTags, normalizeTag, tagHref } from '../utils/tags'
 
 const posts = (await getCollection('blog')).sort(
@@ -64,7 +65,7 @@ const isExternal = (href: string) => href.startsWith('http')
                 <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
                 <span class="post-main">
                   <a class="post-title" href={`/posts/${post.id}`}>
-                    {post.data.title}
+                    {postTitle(post)}
                     {i === 0 && <span class="badge">最新</span>}
                   </a>
                   <span class="post-desc">{post.data.description}</span>
