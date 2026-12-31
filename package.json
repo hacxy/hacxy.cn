@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "E2E_FIXTURES=1 astro build && playwright test",
+    "test:e2e": "E2E_FIXTURES=1 astro build && mkdir -p dist/images/fixtures && cp tests/fixtures/images/*.png dist/images/fixtures/ && playwright test",
     "prepare": "husky"
   },
   "lint-staged": {

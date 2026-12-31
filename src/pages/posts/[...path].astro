@@ -126,7 +126,7 @@ const title = postTitle(post)
     margin: 32px 0 12px;
   }
 
-  /* 正文图片尺寸约束：不超过正文宽度与 60vh、保持比例、不放大、水平居中（含链接包裹的图片） */
+  /* 限制高度避免长图撑满屏幕，宽度跟随正文容器 */
   .prose :global(img) {
     display: block;
     max-width: 100%;
@@ -174,6 +174,19 @@ const title = postTitle(post)
     border-color: var(--color-muted);
     color: var(--color-fg);
     opacity: 1;
+  }
+
+  .prose :global(.code-copy-context),
+  .prose :global(.code-copy-status) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   /* 触屏设备没有 hover，复制按钮始终清晰可见可点 */

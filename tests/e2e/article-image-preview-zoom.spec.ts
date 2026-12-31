@@ -1,27 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
-const FIXTURE = '/posts/fixtures'
-const WIDE_IMAGE = '/images/fixtures/wide.png'
-
-const PROSE_IMAGES_LOADED = () => {
-  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'))
-  return images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0)
-}
-
-const ZOOM_TOOLBAR = '.pswp__image-preview-zoom'
-const ZOOM_RESET = '.pswp__image-preview-zoom-reset'
-
-async function openPreview(page: Page) {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto(FIXTURE)
-  await page.waitForFunction(PROSE_IMAGES_LOADED)
-  await page.locator(`.prose img[src="${WIDE_IMAGE}"]`).click()
-
-  const lightbox = page.locator('.pswp')
-  await expect(lightbox).toBeVisible()
-  await expect(lightbox.locator(ZOOM_TOOLBAR)).toBeVisible()
-  return lightbox
-}
+import { ZOOM_RESET, ZOOM_TOOLBAR, openPreview } from './helpers'
 
 async function readPercent(lightbox: Locator) {
   const text = (await lightbox.locator(ZOOM_RESET).textContent())?.trim() ?? ''
@@ -126,6 +105,32 @@ test.describe('文章详情页预览缩放工具栏', () => {
     await expect(lightbox.locator(ZOOM_RESET)).toHaveText('100%')
   })
 
+  test('PhotoSwipe 内置的 z 与方向键控制不生效', async ({ page }) => {
+    const lightbox = await openPreview(page)
+    const reset = lightbox.locator(ZOOM_RESET)
+
+    await page.keyboard.press('z')
+    await expect(reset).toHaveText('100%')
+
+    await lightbox.getByRole('button', { name: '放大' }).click()
+    const zoomed = await readPercent(lightbox)
+    expect(zoomed).toBeGreaterThan(100)
+    await page.keyboard.press('z')
+    await expect(reset).toHaveText(`${zoomed}%`)
+
+    const readPosition = () =>
+      lightbox.locator('img.pswp__img').evaluate((image) => {
+        const rect = image.getBoundingClientRect()
+        return { left: rect.left, top: rect.top }
+      })
+    const before = await readPosition()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowUp')
+    const after = await readPosition()
+    expect(after.left).toBeCloseTo(before.left, 1)
+    expect(after.top).toBeCloseTo(before.top, 1)
+  })
+
   test('点击百分比或将焦点放在百分比按钮后按 0 均可重置', async ({ page }) => {
     const lightbox = await openPreview(page)
     const zoomIn = lightbox.getByRole('button', { name: '放大' })
@@ -147,6 +152,21 @@ test.describe('文章详情页预览缩放工具栏', () => {
     await expect(reset).toBeFocused()
     await page.keyboard.press('0')
     await expect(reset).toHaveText('100%')
+  })
+
+  test('百分比重置按钮的可访问名称包含当前缩放百分比', async ({ page }) => {
+    const lightbox = await openPreview(page)
+    const zoomIn = lightbox.getByRole('button', { name: '放大' })
+    const reset = lightbox.locator(ZOOM_RESET)
+
+    await expect(reset).toHaveAttribute('aria-label', /当前缩放 100%，重置为适应窗口/)
+    await zoomIn.click()
+    const percent = await readPercent(lightbox)
+    expect(percent).toBeGreaterThan(100)
+    await expect(reset).toHaveAttribute('aria-label', `当前缩放 ${percent}%，重置为适应窗口`)
+    await expect(lightbox.locator('.pswp__image-preview-zoom-status')).toHaveText(
+      `当前缩放 ${percent}%`,
+    )
   })
 
   test('缩放限制在 0.5x–5x，边界处继续缩放不生效', async ({ page }) => {

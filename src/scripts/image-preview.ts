@@ -1,5 +1,3 @@
-import 'photoswipe/dist/photoswipe.css'
-
 import type PhotoSwipe from 'photoswipe'
 
 import '../styles/image-preview.css'
@@ -9,17 +7,19 @@ const MIN_RELATIVE_ZOOM = 0.5
 const MAX_RELATIVE_ZOOM = 5
 const ZOOM_STEP = 0.25
 
+type Point = { x: number; y: number }
+
 interface ZoomableSlide {
   currZoomLevel: number
   zoomLevels: { fit: number }
-  pan: { x: number; y: number }
+  pan: Point
   bounds?: {
-    min: { x: number; y: number }
-    max: { x: number; y: number }
+    min: Point
+    max: Point
   }
   zoomTo(
     destZoomLevel: number,
-    centerPoint?: { x: number; y: number },
+    centerPoint?: Point,
     transitionDuration?: number | false,
     ignoreBounds?: boolean,
   ): void
@@ -29,6 +29,10 @@ interface ZoomableSlide {
 
 const pendingImages = new WeakSet<HTMLImageElement>()
 let previewOpen = false
+
+function currentSlide(pswp: PhotoSwipe) {
+  return pswp.currSlide as ZoomableSlide | null | undefined
+}
 
 function getRelativeZoom(slide: ZoomableSlide) {
   return slide.currZoomLevel / slide.zoomLevels.fit
@@ -42,7 +46,7 @@ function clampRelativeZoom(value: number) {
 function applyRelativeZoom(
   slide: ZoomableSlide | undefined | null,
   target: number,
-  centerPoint?: { x: number; y: number },
+  centerPoint?: Point,
 ) {
   if (!slide) return
   const fit = slide.zoomLevels.fit
@@ -53,24 +57,21 @@ function applyRelativeZoom(
   slide.zoomTo(clamped * fit, centerPoint, 0, true)
 }
 
-/** 双击 / 双指轻点：放大时回到适应窗口，否则切换到 2x */
-function toggleFitAndDoubleZoom(
-  slide: ZoomableSlide | undefined | null,
-  centerPoint?: { x: number; y: number },
-) {
+/** 双击：放大时回到适应窗口，否则切换到 2x */
+function toggleFitAndDoubleZoom(slide: ZoomableSlide | undefined | null, centerPoint?: Point) {
   if (!slide) return
   const current = getRelativeZoom(slide)
   applyRelativeZoom(slide, current > 1.01 ? 1 : 2, centerPoint)
 }
 
 function zoomBy(pswp: PhotoSwipe, delta: number) {
-  const slide = pswp.currSlide as ZoomableSlide | null | undefined
+  const slide = currentSlide(pswp)
   if (!slide) return
   applyRelativeZoom(slide, getRelativeZoom(slide) + delta)
 }
 
 function resetZoom(pswp: PhotoSwipe) {
-  applyRelativeZoom(pswp.currSlide as ZoomableSlide | null | undefined, 1)
+  applyRelativeZoom(currentSlide(pswp), 1)
 }
 
 function registerZoomControls(pswp: PhotoSwipe) {
@@ -83,8 +84,9 @@ function registerZoomControls(pswp: PhotoSwipe) {
       order: 30,
       html: `
         <button type="button" class="pswp__image-preview-zoom-out" aria-label="缩小"><span aria-hidden="true">−</span></button>
-        <button type="button" class="pswp__image-preview-zoom-reset" aria-label="重置为适应窗口">100%</button>
+        <button type="button" class="pswp__image-preview-zoom-reset" aria-label="当前缩放 100%，重置为适应窗口">100%</button>
         <button type="button" class="pswp__image-preview-zoom-in" aria-label="放大"><span aria-hidden="true">＋</span></button>
+        <span class="pswp__image-preview-zoom-status" role="status" aria-live="polite" aria-atomic="true"></span>
       `,
       onInit: (element) => {
         element.setAttribute('role', 'toolbar')
@@ -99,12 +101,16 @@ function registerZoomControls(pswp: PhotoSwipe) {
         const zoomInButton = element.querySelector<HTMLButtonElement>(
           '.pswp__image-preview-zoom-in',
         )
-        if (!zoomOutButton || !resetButton || !zoomInButton) return
+        const status = element.querySelector<HTMLElement>('.pswp__image-preview-zoom-status')
+        if (!zoomOutButton || !resetButton || !zoomInButton || !status) return
 
         const updateLabel = () => {
-          const slide = pswp.currSlide as ZoomableSlide | null | undefined
+          const slide = currentSlide(pswp)
           const relative = slide ? getRelativeZoom(slide) : 1
-          resetButton.textContent = `${Math.round(relative * 100)}%`
+          const text = `${Math.round(relative * 100)}%`
+          resetButton.textContent = text
+          resetButton.setAttribute('aria-label', `当前缩放 ${text}，重置为适应窗口`)
+          status.textContent = `当前缩放 ${text}`
         }
 
         zoomOutButton.addEventListener('click', () => {
@@ -128,12 +134,12 @@ function registerZoomControls(pswp: PhotoSwipe) {
   })
 }
 
-/** 接管滚轮：以光标位置为锚点缩放，受 0.5x–5x 约束，并阻止页面滚动 */
+/** 滚轮缩放：以光标位置为锚点并阻止页面滚动 */
 function bindWheelZoom(pswp: PhotoSwipe) {
   pswp.on('wheel', (event) => {
     event.preventDefault()
 
-    const slide = pswp.currSlide as ZoomableSlide | null | undefined
+    const slide = currentSlide(pswp)
     if (!slide) return
 
     const wheel = event.originalEvent
@@ -152,7 +158,6 @@ function bindWheelZoom(pswp: PhotoSwipe) {
   })
 }
 
-/** 双击图片在适应窗口与 2x 之间切换 */
 function bindDoubleClickZoom(pswp: PhotoSwipe) {
   let element: HTMLElement | null = null
   let handler: ((event: MouseEvent) => void) | null = null
@@ -165,7 +170,7 @@ function bindDoubleClickZoom(pswp: PhotoSwipe) {
       const target = event.target as Element | null
       if (!target?.closest('.pswp__img')) return
       event.preventDefault()
-      toggleFitAndDoubleZoom(pswp.currSlide as ZoomableSlide | null | undefined, {
+      toggleFitAndDoubleZoom(currentSlide(pswp), {
         x: event.clientX,
         y: event.clientY,
       })
@@ -209,7 +214,7 @@ function bindPointerGestures(pswp: PhotoSwipe) {
     if (pointers.size === 2) {
       const [first, second] = getPoints()
       pinchStartDistance = Math.hypot(first.x - second.x, first.y - second.y)
-      const slide = pswp.currSlide as ZoomableSlide | null | undefined
+      const slide = currentSlide(pswp)
       pinchStartRelativeZoom = slide ? getRelativeZoom(slide) : 1
     }
   }
@@ -226,7 +231,7 @@ function bindPointerGestures(pswp: PhotoSwipe) {
       gestureMoved = true
     }
 
-    const slide = pswp.currSlide as ZoomableSlide | null | undefined
+    const slide = currentSlide(pswp)
     if (!slide) return
 
     if (pointers.size >= 2) {
@@ -248,7 +253,6 @@ function bindPointerGestures(pswp: PhotoSwipe) {
     const deltaY = pointer.y - previousY
     if (!deltaX && !deltaY) return
 
-    // 仅当图片在该轴溢出视口（存在可平移区间）时才允许平移
     const bounds = slide.bounds
     const canPanX = !bounds || bounds.min.x !== bounds.max.x
     const canPanY = !bounds || bounds.min.y !== bounds.max.y
@@ -264,7 +268,6 @@ function bindPointerGestures(pswp: PhotoSwipe) {
     if (pointers.size < 2) pinchStartDistance = 0
   }
 
-  // 所有内置指针移动（拖拽、捏合）都交由上面的自定义逻辑处理
   pswp.on('pointerMove', (event) => {
     event.preventDefault()
   })
@@ -314,6 +317,14 @@ function bindZoomKeyboard(pswp: PhotoSwipe) {
       default:
     }
   }
+
+  // 禁用 PhotoSwipe 内置的 z 切换缩放与方向键导航/平移，只保留规格约定的快捷键
+  pswp.on('keydown', (event) => {
+    const key = event.originalEvent.key
+    if (key === 'z' || key === 'Z' || key.startsWith('Arrow')) {
+      event.preventDefault()
+    }
+  })
 
   pswp.on('afterInit', () => {
     document.addEventListener('keydown', onKeyDown)
@@ -388,7 +399,10 @@ async function openPreview(image: HTMLImageElement) {
     // 让 PhotoSwipe 记录触发元素并在关闭时把焦点还原
     image.focus({ preventScroll: true })
 
-    const { default: PhotoSwipe } = await import('photoswipe')
+    const [{ default: PhotoSwipe }] = await Promise.all([
+      import('photoswipe'),
+      import('photoswipe/dist/photoswipe.css'),
+    ])
     if (previewOpen) return
 
     const pswp = new PhotoSwipe({
@@ -402,11 +416,12 @@ async function openPreview(image: HTMLImageElement) {
       ],
       index: 0,
       bgOpacity: 0.94,
-      // 顶部与底部留出空间：顶部给关闭按钮，底部给缩放工具栏（#119）
+      // 顶部与底部留出空间：顶部给关闭按钮，底部给缩放工具栏
       padding: { top: 64, bottom: 88, left: 24, right: 24 },
       showHideAnimationType: 'none',
       bgClickAction: 'close',
       escKey: true,
+      arrowKeys: false,
       arrowPrev: false,
       arrowNext: false,
       zoom: false,
@@ -418,14 +433,9 @@ async function openPreview(image: HTMLImageElement) {
       closeOnVerticalDrag: false,
       imageClickAction: false,
       wheelToZoom: true,
+      doubleTapAction: false,
       maxZoomLevel: (zoomLevels) => zoomLevels.fit * MAX_RELATIVE_ZOOM,
       secondaryZoomLevel: (zoomLevels) => zoomLevels.fit * 2,
-      doubleTapAction: function (this: PhotoSwipe, point) {
-        toggleFitAndDoubleZoom(this.currSlide as ZoomableSlide | null | undefined, {
-          x: point.x ?? 0,
-          y: point.y ?? 0,
-        })
-      },
     })
 
     previewOpen = true

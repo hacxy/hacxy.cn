@@ -1,16 +1,6 @@
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test'
 
-const FIXTURE = '/posts/fixtures'
-const WIDE_IMAGE = '/images/fixtures/wide.png'
-const TALL_IMAGE = '/images/fixtures/tall.png'
-
-const ZOOM_TOOLBAR = '.pswp__image-preview-zoom'
-const ZOOM_RESET = '.pswp__image-preview-zoom-reset'
-
-const PROSE_IMAGES_LOADED = () => {
-  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'))
-  return images.length > 0 && images.every((image) => image.complete && image.naturalWidth > 0)
-}
+import { TALL_IMAGE, ZOOM_RESET, openPreview } from './helpers'
 
 interface ImageRect {
   left: number
@@ -19,19 +9,6 @@ interface ImageRect {
   height: number
   right: number
   bottom: number
-}
-
-async function openPreview(page: Page, src = WIDE_IMAGE) {
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await page.goto(FIXTURE)
-  await page.waitForFunction(PROSE_IMAGES_LOADED)
-  await page.locator(`.prose img[src="${src}"]`).click()
-
-  const lightbox = page.locator('.pswp')
-  await expect(lightbox).toBeVisible()
-  await expect(lightbox.locator(ZOOM_TOOLBAR)).toBeVisible()
-  await expect(lightbox.locator('img.pswp__img')).toBeVisible()
-  return lightbox
 }
 
 async function readPercent(lightbox: Locator) {

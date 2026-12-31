@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const DEFAULT_FIXTURE = '/posts/fixtures'
-const SERIES_FIXTURE = '/posts/fixtures/article-detail'
+import { DEFAULT_FIXTURE, SERIES_FIXTURE, gotoFixture } from './helpers'
 
 const JS_CODE = 'const answer = 42\nconsole.log(answer)'
 const TEXT_CODE = '纯文本代码块\n第二行'
@@ -13,7 +12,7 @@ interface CopyProbe {
   fallbackText: string | null
 }
 
-const COPY_BUTTON_NAME = '复制代码'
+const COPY_BUTTON_NAME = /^(复制|已复制|复制失败)$/
 
 function copyButtons(page: Page) {
   return page.locator('.prose').getByRole('button', { name: COPY_BUTTON_NAME })
@@ -64,8 +63,7 @@ test.describe('文章详情页正文代码块一键复制', () => {
   for (const layout of layouts) {
     test.describe(layout.name, () => {
       test.beforeEach(async ({ page }) => {
-        await page.setViewportSize({ width: 1280, height: 720 })
-        await page.goto(layout.path)
+        await gotoFixture(page, layout.path)
       })
 
       test('每个正文代码块都有一个位于右上角的复制按钮，行内代码没有', async ({ page }) => {
@@ -173,9 +171,8 @@ test.describe('文章详情页正文代码块一键复制', () => {
         let focused = false
         for (let i = 0; i < 30 && !focused; i += 1) {
           await page.keyboard.press('Tab')
-          focused = await page.evaluate(
-            (name) => document.activeElement?.getAttribute('aria-label') === name,
-            COPY_BUTTON_NAME,
+          focused = await page.evaluate(() =>
+            Boolean(document.activeElement?.classList.contains('code-copy-button')),
           )
         }
         expect(focused).toBe(true)
@@ -187,13 +184,28 @@ test.describe('文章详情页正文代码块一键复制', () => {
     })
   }
 
+  test('复制按钮的可访问名称与可见文案同步，状态经 live region 播报', async ({ page }) => {
+    await gotoFixture(page, DEFAULT_FIXTURE)
+    const button = copyButtons(page).first()
+    await expect(button).toHaveAccessibleName('复制')
+    await expect(button).toHaveAttribute('aria-describedby', /code-copy-context/)
+
+    await button.click()
+    await expect(button).toHaveAccessibleName('已复制')
+
+    const status = page.locator('.prose .code-copy-status').first()
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    await expect(status).toHaveText('已复制')
+  })
+
   test('Clipboard API 被拒绝时降级到 execCommand 复制', async ({ page }) => {
     await page.addInitScript(installCopyStub, { mode: 'deny', execResult: true })
-    await page.goto(DEFAULT_FIXTURE)
+    await gotoFixture(page, DEFAULT_FIXTURE)
 
     const button = copyButtons(page).nth(1)
     await button.click()
     await expect(button).toHaveText('已复制')
+    await expect(button).toHaveAccessibleName('已复制')
 
     const probe = await readCopyProbe(page)
     expect(probe.writeAttempts).toBe(1)
@@ -203,7 +215,7 @@ test.describe('文章详情页正文代码块一键复制', () => {
 
   test('Clipboard API 不可用时降级到 execCommand 复制', async ({ page }) => {
     await page.addInitScript(installCopyStub, { mode: 'unavailable', execResult: true })
-    await page.goto(DEFAULT_FIXTURE)
+    await gotoFixture(page, DEFAULT_FIXTURE)
 
     const button = copyButtons(page).first()
     await button.click()
@@ -217,7 +229,7 @@ test.describe('文章详情页正文代码块一键复制', () => {
 
   test('Clipboard API 与 execCommand 都失败时显示「复制失败」', async ({ page }) => {
     await page.addInitScript(installCopyStub, { mode: 'deny', execResult: false })
-    await page.goto(DEFAULT_FIXTURE)
+    await gotoFixture(page, DEFAULT_FIXTURE)
 
     const button = copyButtons(page).first()
     await button.click()
