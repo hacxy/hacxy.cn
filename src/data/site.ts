@@ -37,7 +37,6 @@ const rawSite = siteSchema.parse({
       label: '哔哩哔哩',
       icon: 'simple-icons:bilibili',
     },
-    { href: '/rss.xml', label: 'RSS', icon: 'lucide:rss' },
     {
       href: 'mailto:hacxy.js@outlook.com',
       label: 'Email',
