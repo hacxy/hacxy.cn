@@ -54,7 +54,7 @@ export const lanes = [
   },
   {
     label: '关于本站',
-    desc: 'Astro 静态构建 · 零 JS · 黑白灰极简阅读体验',
+    desc: 'Astro 静态构建 · 黑白灰极简阅读体验',
     href: '/about',
     icon: 'lucide:feather',
   },

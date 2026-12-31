@@ -3,11 +3,12 @@ import { Icon } from 'astro-icon/components'
 import { getCollection } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import { profile, social, nowItems, lanes, siteMeta } from '../data/site'
+import { aggregateTags, normalizeTag, tagHref } from '../utils/tags'
 
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
 )
-const allTags = [...new Set(posts.flatMap((p) => p.data.tags))]
+const allTags = aggregateTags(posts)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 const isExternal = (href: string) => href.startsWith('http')
 ---
@@ -51,7 +52,7 @@ const isExternal = (href: string) => href.startsWith('http')
         <header class="block-head">
           <span class="index">01</span>
           <h2>文章</h2>
-          <a class="head-link" href="/blog">
+          <a class="head-link" href="/posts">
             全部 {posts.length} 篇
             <Icon name="lucide:arrow-right" width={13} height={13} aria-hidden="true" />
           </a>
@@ -59,22 +60,24 @@ const isExternal = (href: string) => href.startsWith('http')
         <ol class="post-list">
           {posts.map((post, i) => (
             <li>
-              <a class="post-row" href={`/blog/${post.id}`}>
+              <div class="post-row">
                 <span class="post-idx">{String(i + 1).padStart(2, '0')}</span>
                 <span class="post-main">
-                  <span class="post-title">
+                  <a class="post-title" href={`/posts/${post.id}`}>
                     {post.data.title}
                     {i === 0 && <span class="badge">最新</span>}
-                  </span>
+                  </a>
                   <span class="post-desc">{post.data.description}</span>
                   <span class="post-tags">
                     {post.data.tags.map((tag) => (
-                      <span>#{tag}</span>
+                      <a class="post-tag" href={tagHref(tag)}>
+                        #{normalizeTag(tag)}
+                      </a>
                     ))}
                   </span>
                 </span>
                 <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
-              </a>
+              </div>
             </li>
           ))}
         </ol>
@@ -82,8 +85,14 @@ const isExternal = (href: string) => href.startsWith('http')
           <div class="tag-index">
             <span class="tag-index-label">标签索引</span>
             {allTags.map((tag) => (
-              <span class="tag-chip">#{tag}</span>
+              <a class="tag-chip" href={tagHref(tag.name)}>
+                #{tag.name}
+              </a>
             ))}
+            <a class="tag-all" href="/tags">
+              全部标签
+              <Icon name="lucide:arrow-right" width={12} height={12} aria-hidden="true" />
+            </a>
           </div>
         )}
       </section>
@@ -330,6 +339,7 @@ const isExternal = (href: string) => href.startsWith('http')
   }
 
   .post-row {
+    position: relative;
     display: grid;
     grid-template-columns: 2rem minmax(0, 1fr) auto;
     gap: 14px;
@@ -361,7 +371,18 @@ const isExternal = (href: string) => href.startsWith('http')
     gap: 8px;
     font-size: 1.02rem;
     font-weight: 600;
+    color: inherit;
     transition: color 0.15s ease;
+  }
+
+  .post-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .post-title:hover {
+    text-decoration: none;
   }
 
   .post-row:hover .post-title {
@@ -385,11 +406,23 @@ const isExternal = (href: string) => href.startsWith('http')
   }
 
   .post-tags {
+    position: relative;
+    z-index: 1;
     display: flex;
     gap: 8px;
     font-family: var(--font-mono);
     font-size: 0.7rem;
     color: var(--color-faint);
+  }
+
+  .post-tag {
+    color: inherit;
+    transition: color 0.15s ease;
+  }
+
+  .post-tag:hover {
+    color: var(--color-accent);
+    text-decoration: none;
   }
 
   .post-row time {
@@ -420,6 +453,28 @@ const isExternal = (href: string) => href.startsWith('http')
     border: 1px solid var(--color-border);
     border-radius: 999px;
     color: var(--color-muted);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .tag-chip:hover {
+    color: var(--color-accent);
+    border-color: var(--color-faint);
+    text-decoration: none;
+  }
+
+  .tag-all {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-muted);
+  }
+
+  .tag-all:hover {
+    color: var(--color-accent);
+    text-decoration: none;
   }
 
   .now {

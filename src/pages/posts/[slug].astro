@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import { normalizeTag, tagHref } from '../../utils/tags'
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog')
@@ -20,7 +21,9 @@ const { Content } = await render(post)
           {post.data.date.toISOString().slice(0, 10)}
         </time>
         {post.data.tags.map((tag) => (
-          <span class="tag">#{tag}</span>
+          <a class="tag" href={tagHref(tag)}>
+            #{normalizeTag(tag)}
+          </a>
         ))}
       </div>
     </header>

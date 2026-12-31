@@ -12,10 +12,14 @@ interface Props {
 const { title, description = 'Hacxy 的个人站点', wide = false } = Astro.props
 const navItems = [
   { href: '/', label: '首页' },
-  { href: '/blog', label: '文章' },
+  { href: '/posts', label: '文章' },
+  { href: '/tags', label: '标签' },
   { href: '/about', label: '关于' },
 ]
-const currentPath = Astro.url.pathname
+const normalizePath = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path)
+const currentPath = normalizePath(Astro.url.pathname)
+const isActive = (href: string) =>
+  href === '/' ? currentPath === '/' : currentPath === href || currentPath.startsWith(`${href}/`)
 ---
 
 <!doctype html>
@@ -36,7 +40,7 @@ const currentPath = Astro.url.pathname
       <div class="header-inner">
         <nav>
           {navItems.map((item) => (
-            <a href={item.href} class:list={['nav-link', { active: currentPath === item.href }]}>
+            <a href={item.href} class:list={['nav-link', { active: isActive(item.href) }]}>
               {item.label}
             </a>
           ))}

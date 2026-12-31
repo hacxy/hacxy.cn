@@ -4,7 +4,7 @@ description: 第一篇文章，用于验证 Astro 内容集合与 Markdown 渲�
 date: 2026-01-01
 tags:
   - astro
-  - 博客
+  - 文章
 ---
 
 # Hello World

@@ -1,0 +1,285 @@
+---
+import { getCollection } from 'astro:content'
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { aggregateTags, normalizeTag, sortPosts, tagHref } from '../../utils/tags'
+
+const posts = sortPosts(await getCollection('blog'))
+const tags = aggregateTags(posts)
+const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
+---
+
+<BaseLayout title="标签" description="Hacxy 的全部标签与按标签筛选的文章">
+  <header class="page-head">
+    <h1>标签</h1>
+    <p class="page-desc">共 {tags.length} 个标签，点击标签筛选文章</p>
+  </header>
+
+  {tags.length > 0 && (
+    <section class="tag-block" aria-label="全部标签">
+      {tags.map((tag) => (
+        <a class="tag-chip" href={tagHref(tag.name)} data-tag={tag.name}>
+          <span class="tag-name">#{tag.name}</span>
+          <span class="tag-count">{tag.count} 篇</span>
+        </a>
+      ))}
+    </section>
+  )}
+
+  <div class="filter-bar" hidden aria-live="polite">
+    <span>
+      当前标签 <strong id="current-tag"></strong> · <span id="current-count">0</span> 篇
+    </span>
+    <a href="/tags/">查看全部</a>
+  </div>
+
+  <p class="empty" hidden aria-live="polite">
+    没有该标签的文章：<code id="empty-tag"></code>
+  </p>
+
+  <section class="post-section" aria-label="文章列表">
+    <div class="list-head">
+      <h2>文章</h2>
+      <span class="list-count">
+        共 <span id="post-count">{posts.length}</span> 篇
+      </span>
+    </div>
+    <ul class="post-list">
+      {posts.map((post) => {
+        const postTags = [...new Set(post.data.tags.map(normalizeTag).filter(Boolean))]
+        return (
+          <li data-tags={JSON.stringify(postTags)}>
+            <div class="post-head">
+              <a href={`/posts/${post.id}`}>{post.data.title}</a>
+              <time datetime={post.data.date.toISOString()}>{fmtDate(post.data.date)}</time>
+            </div>
+            <p class="post-desc">{post.data.description}</p>
+            {postTags.length > 0 && (
+              <div class="tags">
+                {postTags.map((tag) => (
+                  <a class="tag" href={tagHref(tag)}>
+                    #{tag}
+                  </a>
+                ))}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  </section>
+</BaseLayout>
+
+<script>
+  const normalize = (value: string) => value.trim().toLowerCase()
+
+  const query = new URLSearchParams(window.location.search)
+  const rawTag = query.get('tag')
+  const activeTag = rawTag ? normalize(rawTag) : ''
+
+  if (activeTag) {
+    const chips = Array.from(document.querySelectorAll<HTMLAnchorElement>('.tag-chip'))
+    const items = Array.from(document.querySelectorAll<HTMLLIElement>('.post-list li'))
+    const filterBar = document.querySelector<HTMLElement>('.filter-bar')
+    const emptyState = document.querySelector<HTMLElement>('.empty')
+    const currentTagEl = document.getElementById('current-tag')
+    const currentCountEl = document.getElementById('current-count')
+    const postCountEl = document.getElementById('post-count')
+    const emptyTagEl = document.getElementById('empty-tag')
+
+    const known = chips.some((chip) => chip.dataset.tag === activeTag)
+
+    if (known) {
+      let matched = 0
+      for (const item of items) {
+        const tags = JSON.parse(item.dataset.tags ?? '[]') as string[]
+        const hit = tags.includes(activeTag)
+        item.hidden = !hit
+        if (hit) matched += 1
+      }
+      for (const chip of chips) {
+        if (chip.dataset.tag === activeTag) chip.setAttribute('aria-current', 'true')
+      }
+      if (filterBar) filterBar.hidden = false
+      if (currentTagEl) currentTagEl.textContent = `#${activeTag}`
+      if (currentCountEl) currentCountEl.textContent = String(matched)
+      if (postCountEl) postCountEl.textContent = String(matched)
+      document.title = `标签 #${activeTag} | Hacxy`
+    } else {
+      for (const item of items) item.hidden = true
+      if (emptyState) emptyState.hidden = false
+      if (emptyTagEl) emptyTagEl.textContent = rawTag ?? activeTag
+      if (postCountEl) postCountEl.textContent = '0'
+      document.title = '未找到标签 | Hacxy'
+    }
+  }
+</script>
+
+<style>
+  h1 {
+    font-size: 1.6rem;
+    margin: 0 0 6px;
+  }
+
+  .page-desc {
+    margin: 0 0 24px;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+  }
+
+  .tag-block {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 11px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .tag-chip:hover {
+    color: var(--color-accent);
+    border-color: var(--color-faint);
+    text-decoration: none;
+  }
+
+  .tag-chip[aria-current='true'] {
+    color: var(--color-accent);
+    border-color: var(--color-fg);
+  }
+
+  .tag-count {
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 20px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--color-muted);
+  }
+
+  .filter-bar[hidden] {
+    display: none;
+  }
+
+  .filter-bar strong {
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .empty {
+    margin: 0 0 20px;
+    padding: 14px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--color-muted);
+  }
+
+  .empty[hidden] {
+    display: none;
+  }
+
+  .empty code {
+    color: var(--color-accent);
+  }
+
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .list-count {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--color-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .post-list li {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .post-list li[hidden] {
+    display: none;
+  }
+
+  .post-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .post-head a {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .post-head a:hover {
+    text-decoration: none;
+  }
+
+  .post-head time {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .post-desc {
+    margin: 6px 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+  }
+
+  .tags {
+    display: flex;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .tag {
+    color: var(--color-accent);
+  }
+</style>
