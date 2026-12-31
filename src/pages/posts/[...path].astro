@@ -5,7 +5,7 @@ import PostNav from '../../components/PostNav.astro'
 import SeriesNav from '../../components/SeriesNav.astro'
 import SeriesDrawer from '../../components/SeriesDrawer.astro'
 import { adjacentPosts, postTitle } from '../../utils/posts'
-import { postSeries } from '../../utils/series'
+import { postSeriesTree } from '../../utils/series'
 import { normalizeTag, tagHref } from '../../utils/tags'
 
 export async function getStaticPaths() {
@@ -19,12 +19,12 @@ export async function getStaticPaths() {
     props: {
       post,
       adjacent: adjacent.get(post.id)!,
-      series: postSeries(post, posts, seriesEntries),
+      seriesTree: postSeriesTree(post, posts, seriesEntries),
     },
   }))
 }
 
-const { post, adjacent, series } = Astro.props
+const { post, adjacent, seriesTree } = Astro.props
 const { Content } = await render(post)
 const title = postTitle(post)
 ---
@@ -32,16 +32,16 @@ const title = postTitle(post)
 <BaseLayout
   title={title}
   description={post.data.description}
-  layout={series ? 'series' : 'default'}
+  layout={seriesTree ? 'series' : 'default'}
 >
-  <div class={series ? 'series-page' : undefined}>
-    {series && (
+  <div class={seriesTree ? 'series-page' : undefined}>
+    {seriesTree && (
       <aside class="series-sidebar" aria-label="系列导航">
-        <SeriesNav series={series} currentId={post.id} />
+        <SeriesNav tree={seriesTree} currentId={post.id} idPrefix="series-sidebar-tree" />
       </aside>
     )}
     <article>
-      {series && <SeriesDrawer series={series} currentId={post.id} />}
+      {seriesTree && <SeriesDrawer tree={seriesTree} currentId={post.id} />}
       <header class="post-header">
         <h1>{title}</h1>
         <div class="meta">

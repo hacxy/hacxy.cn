@@ -1,0 +1,159 @@
+---
+import type { Post } from '../utils/posts'
+import type { SeriesTreeNode } from '../utils/series'
+import { postHref, postTitle } from '../utils/posts'
+import SeriesTree from './SeriesTree.astro'
+
+interface Props {
+  /** 当前层的子文件夹，渲染为可折叠行 */
+  nodes: SeriesTreeNode[]
+  /** 当前层的直接文章，渲染在子文件夹之后 */
+  posts: Post[]
+  /** 当前文章 id，用于高亮与其祖先文件夹的默认展开 */
+  currentId: string
+  /** 文件夹内容 id 前缀，同一页面渲染多棵树时避免 id 冲突 */
+  idPrefix: string
+  depth?: number
+  listId?: string
+  hidden?: boolean
+}
+
+const { nodes, posts, currentId, idPrefix, depth = 0, listId, hidden = false } = Astro.props
+
+const containsCurrent = (node: SeriesTreeNode): boolean =>
+  node.posts.some((post) => post.id === currentId) || node.children.some(containsCurrent)
+---
+
+<ul
+  class:list={['series-tree-list', { 'series-tree-root': depth === 0 }]}
+  id={listId}
+  hidden={hidden}
+>
+  {nodes.map((node) => {
+    const expanded = containsCurrent(node)
+    const contentId = `${idPrefix}-folder-${node.id.replaceAll('/', '-')}`
+    return (
+      <li class="series-folder">
+        <button
+          class="series-folder-toggle"
+          type="button"
+          aria-expanded={expanded ? 'true' : 'false'}
+          aria-controls={contentId}
+          data-series-folder-toggle
+        >
+          <span class="series-folder-chevron" aria-hidden="true" />
+          <span class="series-folder-name">{node.name}</span>
+        </button>
+        <SeriesTree
+          nodes={node.children}
+          posts={node.posts}
+          currentId={currentId}
+          idPrefix={idPrefix}
+          depth={depth + 1}
+          listId={contentId}
+          hidden={!expanded}
+        />
+      </li>
+    )
+  })}
+  {posts.map((post) => (
+    <li class="series-article">
+      <a
+        class="series-nav-link"
+        href={postHref(post)}
+        aria-current={post.id === currentId ? 'page' : undefined}
+      >
+        {postTitle(post)}
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .series-tree-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .series-tree-list:not(.series-tree-root) {
+    margin-left: 12px;
+  }
+
+  .series-tree-list[hidden] {
+    display: none;
+  }
+
+  .series-folder-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 0 6px 12px;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.6;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .series-folder-toggle:hover {
+    color: var(--color-fg);
+  }
+
+  .series-folder-chevron {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-right: 1px solid currentcolor;
+    border-bottom: 1px solid currentcolor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .series-folder-toggle[aria-expanded='true'] .series-folder-chevron {
+    transform: rotate(45deg);
+  }
+
+  .series-folder-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .series-nav-link {
+    position: relative;
+    display: block;
+    padding: 6px 0 6px 14px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+    transition: color 0.15s ease;
+  }
+
+  .series-nav-link:hover {
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  .series-nav-link[aria-current='page'] {
+    color: var(--color-fg);
+    font-weight: 600;
+  }
+
+  .series-nav-link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: -1px;
+    width: 2px;
+    background: var(--color-accent);
+  }
+</style>

@@ -1,13 +1,13 @@
 ---
-import type { Series } from '../utils/series'
+import type { SeriesTreeNode } from '../utils/series'
 import SeriesNav from './SeriesNav.astro'
 
 interface Props {
-  series: Series
+  tree: SeriesTreeNode
   currentId: string
 }
 
-const { series, currentId } = Astro.props
+const { tree, currentId } = Astro.props
 ---
 
 <div class="series-drawer-root" data-series-drawer>
@@ -20,7 +20,7 @@ const { series, currentId } = Astro.props
     data-series-drawer-toggle
   >
     <span class="series-drawer-toggle-label">系列</span>
-    <span class="series-drawer-toggle-name">{series.name}</span>
+    <span class="series-drawer-toggle-name">{tree.name}</span>
     <span class="series-drawer-toggle-chevron" aria-hidden="true"></span>
   </button>
   <div class="series-drawer-backdrop" data-series-drawer-backdrop hidden aria-hidden="true"></div>
@@ -29,12 +29,12 @@ const { series, currentId } = Astro.props
     id="series-drawer"
     role="dialog"
     aria-modal="true"
-    aria-label={`系列导航：${series.name}`}
+    aria-label={`系列导航：${tree.name}`}
     tabindex="-1"
     data-series-drawer-panel
     hidden
   >
-    <SeriesNav series={series} currentId={currentId} />
+    <SeriesNav tree={tree} currentId={currentId} idPrefix="series-drawer-tree" />
   </div>
 </div>
 
