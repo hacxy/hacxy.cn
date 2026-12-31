@@ -8,6 +8,16 @@ interface PaginationState {
   tag?: string
 }
 
+interface TagElements {
+  chips: HTMLAnchorElement[]
+  filterBar: HTMLElement | null
+  emptyState: HTMLElement | null
+  currentTag: HTMLElement | null
+  currentCount: HTMLElement | null
+  postCount: HTMLElement | null
+  emptyTag: HTMLElement | null
+}
+
 /** init：首次同步；push：拦截翻页点击；pop：浏览器前进 / 后退 */
 type HistoryMode = 'init' | 'push' | 'pop'
 
@@ -89,6 +99,32 @@ function scrollToListTop(list: HTMLElement) {
   window.scrollTo(0, Math.max(0, top))
 }
 
+/** 标签页条目把归一后的标签数组放在 `data-tags` 里；文章页条目不参与标签筛选 */
+function parseItemTags(item: HTMLElement): string[] {
+  const raw = item.dataset.tags
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? parsed.filter((tag): tag is string => typeof tag === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+
+function readTagElements(): TagElements {
+  return {
+    chips: Array.from(document.querySelectorAll<HTMLAnchorElement>('.tag-chip[data-tag]')),
+    filterBar: document.querySelector<HTMLElement>('.filter-bar'),
+    emptyState: document.querySelector<HTMLElement>('.empty'),
+    currentTag: document.getElementById('current-tag'),
+    currentCount: document.getElementById('current-count'),
+    postCount: document.getElementById('post-count'),
+    emptyTag: document.getElementById('empty-tag'),
+  }
+}
+
 export function initPagination() {
   const root = document.querySelector<HTMLElement>('[data-pagination-root]')
   const list = document.querySelector<HTMLElement>('[data-pagination-list]')
@@ -97,7 +133,9 @@ export function initPagination() {
 
   const items = Array.from(list.querySelectorAll<HTMLElement>('[data-pagination-item]'))
   const basePath = window.location.pathname || root.dataset.basePath || '/'
-  const totalPages = totalPagesOf(items.length, PAGE_SIZE)
+  const baseTitle = document.title
+  const tagElements = readTagElements()
+  const supportsTagFilter = items.some((item) => item.dataset.tags !== undefined)
 
   const currentUrl = () => `${window.location.pathname}${window.location.search}`
 
@@ -105,8 +143,49 @@ export function initPagination() {
   const readQuery = () => {
     const params = new URLSearchParams(window.location.search)
     const rawTag = params.get('tag')
-    const tag = (rawTag === null ? (root.dataset.tag ?? '') : normalizeTag(rawTag)) || undefined
-    return { rawPage: params.get('page'), tag }
+    return {
+      rawPage: params.get('page'),
+      rawTag,
+      tag: rawTag === null ? undefined : normalizeTag(rawTag) || undefined,
+    }
+  }
+
+  const updateTagView = (
+    tag: string | undefined,
+    rawTag: string | null,
+    count: number,
+    known: boolean,
+  ) => {
+    for (const chip of tagElements.chips) {
+      if (tag !== undefined && known && chip.dataset.tag === tag) {
+        chip.setAttribute('aria-current', 'true')
+      } else {
+        chip.removeAttribute('aria-current')
+      }
+    }
+    if (tagElements.postCount) tagElements.postCount.textContent = String(count)
+
+    if (tag === undefined) {
+      if (tagElements.filterBar) tagElements.filterBar.hidden = true
+      if (tagElements.emptyState) tagElements.emptyState.hidden = true
+      if (tagElements.currentTag) tagElements.currentTag.textContent = ''
+      if (tagElements.currentCount) tagElements.currentCount.textContent = '0'
+      document.title = baseTitle
+      return
+    }
+
+    if (known) {
+      if (tagElements.filterBar) tagElements.filterBar.hidden = false
+      if (tagElements.emptyState) tagElements.emptyState.hidden = true
+      if (tagElements.currentTag) tagElements.currentTag.textContent = `#${tag}`
+      if (tagElements.currentCount) tagElements.currentCount.textContent = String(count)
+      document.title = `标签 #${tag} | Hacxy`
+    } else {
+      if (tagElements.filterBar) tagElements.filterBar.hidden = true
+      if (tagElements.emptyState) tagElements.emptyState.hidden = false
+      if (tagElements.emptyTag) tagElements.emptyTag.textContent = rawTag ?? tag
+      document.title = '未找到标签 | Hacxy'
+    }
   }
 
   let currentPage = 0
@@ -114,6 +193,14 @@ export function initPagination() {
   const applyState = (mode: HistoryMode, nextPage?: number) => {
     const query = readQuery()
     const tag = query.tag
+
+    const tagKnown = tag !== undefined && tagElements.chips.some((chip) => chip.dataset.tag === tag)
+    let matched = items
+    if (supportsTagFilter && tag !== undefined) {
+      matched = tagKnown ? items.filter((item) => parseItemTags(item).includes(tag)) : []
+    }
+
+    const totalPages = totalPagesOf(matched.length, PAGE_SIZE)
     const page = clampPage(nextPage ?? query.rawPage, totalPages)
     const canonical = paginationHref(basePath, page, tag)
 
@@ -126,10 +213,12 @@ export function initPagination() {
     currentPage = page
 
     const start = (page - 1) * PAGE_SIZE
-    const end = start + PAGE_SIZE
-    for (const [index, item] of items.entries()) {
-      item.hidden = index < start || index >= end
+    const visible = new Set(matched.slice(start, start + PAGE_SIZE))
+    for (const item of items) {
+      item.hidden = !visible.has(item)
     }
+
+    if (supportsTagFilter) updateTagView(tag, query.rawTag, matched.length, tagKnown)
 
     renderPagination(root, { page, totalPages, basePath, tag })
     root.dataset.currentPage = String(page)
