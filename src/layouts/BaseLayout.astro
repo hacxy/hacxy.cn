@@ -71,7 +71,13 @@ const isActive = (href: string) =>
 
 <style>
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
     width: 100%;
+    margin-bottom: 40px;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
   }
 
   .header-inner {
@@ -79,14 +85,14 @@ const isActive = (href: string) =>
     align-items: center;
     justify-content: flex-end;
     padding: 20px 16px;
-    margin-bottom: 40px;
   }
 
   .brand {
     position: fixed;
     top: 20px;
     left: 16px;
-    z-index: 10;
+    /* 置于吸顶顶栏之上，避免被顶栏不透明背景遮挡；仍在抽屉蒙层之下 */
+    z-index: var(--z-brand);
     display: inline-flex;
     align-items: center;
     width: 24px;
