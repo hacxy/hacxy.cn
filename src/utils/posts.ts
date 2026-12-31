@@ -1,8 +1,8 @@
 import type { CollectionEntry } from 'astro:content'
 
-export type Post = CollectionEntry<'blog'>
+export type Post = CollectionEntry<'posts'>
 
-/** 文章页地址：`/posts/<slug>` */
+/** 文章页地址：`/posts/<id>`，`id` 为文章相对内容根的路径 */
 export const postHref = (post: Post) => `/posts/${post.id}`
 
 /** 文章统一排序：按发布日期降序，同日期以 id 字典序作为确定的次级排序 */

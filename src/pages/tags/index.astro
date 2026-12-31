@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import { postHref, postTitle, sortPosts } from '../../utils/posts'
 import { aggregateTags, normalizeTag, tagHref } from '../../utils/tags'
 
-const posts = sortPosts(await getCollection('blog'))
+const posts = sortPosts(await getCollection('posts'))
 const tags = aggregateTags(posts)
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 ---

@@ -6,10 +6,10 @@ import { adjacentPosts, postTitle } from '../../utils/posts'
 import { normalizeTag, tagHref } from '../../utils/tags'
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog')
+  const posts = await getCollection('posts')
   const adjacent = new Map(posts.map((post) => [post.id, adjacentPosts(posts, post)]))
   return posts.map((post) => ({
-    params: { slug: post.id },
+    params: { path: post.id },
     props: { post, adjacent: adjacent.get(post.id)! },
   }))
 }
