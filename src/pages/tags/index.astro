@@ -1,11 +1,15 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
+import Pagination from '../../components/Pagination.astro'
+import { totalPagesOf } from '../../utils/pagination'
 import { postHref, postTitle, sortPosts } from '../../utils/posts'
 import { aggregateTags, normalizeTag, tagHref } from '../../utils/tags'
 
 const posts = sortPosts(await getCollection('posts'))
 const tags = aggregateTags(posts)
+const totalPages = totalPagesOf(posts.length)
+const basePath = Astro.url.pathname
 const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
 ---
 
@@ -44,11 +48,11 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
         共 <span id="post-count">{posts.length}</span> 篇
       </span>
     </div>
-    <ul class="post-list">
+    <ul class="post-list" data-pagination-list="true">
       {posts.map((post) => {
         const postTags = [...new Set(post.data.tags.map(normalizeTag).filter(Boolean))]
         return (
-          <li data-tags={JSON.stringify(postTags)}>
+          <li data-pagination-item="true" data-tags={JSON.stringify(postTags)}>
             <div class="post-head">
               <a href={postHref(post)}>{postTitle(post)}</a>
               {post.data.date && (
@@ -70,52 +74,9 @@ const fmtDate = (date: Date) => date.toISOString().slice(0, 10)
       })}
     </ul>
   </section>
+
+  <Pagination currentPage={1} totalPages={totalPages} basePath={basePath} />
 </BaseLayout>
-
-<script>
-  const normalize = (value: string) => value.trim().toLowerCase()
-
-  const query = new URLSearchParams(window.location.search)
-  const rawTag = query.get('tag')
-  const activeTag = rawTag ? normalize(rawTag) : ''
-
-  if (activeTag) {
-    const chips = Array.from(document.querySelectorAll<HTMLAnchorElement>('.tag-chip'))
-    const items = Array.from(document.querySelectorAll<HTMLLIElement>('.post-list li'))
-    const filterBar = document.querySelector<HTMLElement>('.filter-bar')
-    const emptyState = document.querySelector<HTMLElement>('.empty')
-    const currentTagEl = document.getElementById('current-tag')
-    const currentCountEl = document.getElementById('current-count')
-    const postCountEl = document.getElementById('post-count')
-    const emptyTagEl = document.getElementById('empty-tag')
-
-    const known = chips.some((chip) => chip.dataset.tag === activeTag)
-
-    if (known) {
-      let matched = 0
-      for (const item of items) {
-        const tags = JSON.parse(item.dataset.tags ?? '[]') as string[]
-        const hit = tags.includes(activeTag)
-        item.hidden = !hit
-        if (hit) matched += 1
-      }
-      for (const chip of chips) {
-        if (chip.dataset.tag === activeTag) chip.setAttribute('aria-current', 'true')
-      }
-      if (filterBar) filterBar.hidden = false
-      if (currentTagEl) currentTagEl.textContent = `#${activeTag}`
-      if (currentCountEl) currentCountEl.textContent = String(matched)
-      if (postCountEl) postCountEl.textContent = String(matched)
-      document.title = `标签 #${activeTag} | Hacxy`
-    } else {
-      for (const item of items) item.hidden = true
-      if (emptyState) emptyState.hidden = false
-      if (emptyTagEl) emptyTagEl.textContent = rawTag ?? activeTag
-      if (postCountEl) postCountEl.textContent = '0'
-      document.title = '未找到标签 | Hacxy'
-    }
-  }
-</script>
 
 <style>
   h1 {
