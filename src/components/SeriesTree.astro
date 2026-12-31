@@ -5,13 +5,11 @@ import { postHref, postTitle } from '../utils/posts'
 import SeriesTree from './SeriesTree.astro'
 
 interface Props {
-  /** 当前层的子文件夹，渲染为可折叠行 */
   nodes: SeriesTreeNode[]
-  /** 当前层的直接文章，渲染在子文件夹之后 */
   posts: Post[]
-  /** 当前文章 id，用于高亮与其祖先文件夹的默认展开 */
+  /** 当前文章 id，驱动高亮与其祖先文件夹的默认展开 */
   currentId: string
-  /** 文件夹内容 id 前缀，同一页面渲染多棵树时避免 id 冲突 */
+  /** 内容 id 前缀 */
   idPrefix: string
   depth?: number
   listId?: string

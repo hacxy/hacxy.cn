@@ -33,14 +33,12 @@ export function seriesIdOfPost(post: Post): string | null {
 /** 系列内文章排序：按发布日期升序，同日期按文章 id 字典序保证确定性 */
 export const sortSeriesPosts = (posts: Post[]) => [...posts].sort(comparePosts('asc'))
 
-/** 系列展示名：本目录 `_series.json` 的 name，缺失时回退目录名 */
 function seriesName(id: string, seriesEntries: SeriesEntry[]): string {
   return (
     seriesEntries.find((entry) => entry.id === id)?.data.name ?? id.slice(id.lastIndexOf('/') + 1)
   )
 }
 
-/** 递归组装以 `id` 为根的目录子树：本目录直接文章与子文件夹同层，子文件夹按目录标识字典序升序 */
 function buildSeriesTree(id: string, posts: Post[], seriesEntries: SeriesEntry[]): SeriesTreeNode {
   const prefix = `${id}/`
   const ownPosts: Post[] = []
@@ -65,10 +63,7 @@ function buildSeriesTree(id: string, posts: Post[], seriesEntries: SeriesEntry[]
   }
 }
 
-/**
- * 当前文章的系列目录树：以文章所属系列 id 的首段（顶层目录）为根，
- * 根目录直接文章与子文件夹递归组装；内容根下的文章无系列，不生成树。
- */
+/** 系列目录树以系列 id 的首段（顶层目录）为根 */
 export function postSeriesTree(
   post: Post,
   posts: Post[],
