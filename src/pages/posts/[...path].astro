@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import PostNav from '../../components/PostNav.astro'
 import SeriesNav from '../../components/SeriesNav.astro'
+import SeriesDrawer from '../../components/SeriesDrawer.astro'
 import { adjacentPosts, postTitle } from '../../utils/posts'
 import { postSeries } from '../../utils/series'
 import { normalizeTag, tagHref } from '../../utils/tags'
@@ -36,6 +37,7 @@ const title = postTitle(post)
       </aside>
     )}
     <article>
+      {series && <SeriesDrawer series={series} currentId={post.id} />}
       <header class="post-header">
         <h1>{title}</h1>
         <div class="meta">
@@ -117,7 +119,7 @@ const title = postTitle(post)
     font-size: 0.9em;
   }
 
-  /* 窄屏先隐藏侧边栏，抽屉导航由后续改动接入 */
+  /* 窄屏隐藏侧边栏，改由正文顶部的按钮打开抽屉导航 */
   @media (max-width: 960px) {
     .series-page {
       display: block;
