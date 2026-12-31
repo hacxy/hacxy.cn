@@ -73,10 +73,9 @@ jobs:
             rm -rf hacxy.cn.prev
             if [ -d hacxy.cn ]; then mv hacxy.cn hacxy.cn.prev; fi
             mv .hacxy_temp hacxy.cn
-            chown -R root:root hacxy.cn
             chmod -R u+rwX,go+rX hacxy.cn
-            nginx -t
-            systemctl reload nginx
+            sudo /usr/sbin/nginx -t
+            sudo /usr/bin/systemctl reload nginx
 
       - name: 验证站点可访问
         run: |
