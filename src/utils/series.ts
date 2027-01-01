@@ -1,7 +1,7 @@
 import type { Post } from './posts'
 import type { CollectionEntry } from 'astro:content'
 
-import { CONTENT_ROOT } from '../content.config'
+import { CONTENT_ROOT, FIXTURE_CONTENT_ROOT } from '../content.config'
 import { comparePosts } from './posts'
 
 export type SeriesEntry = CollectionEntry<'series'>
@@ -20,12 +20,16 @@ export interface SeriesTreeNode {
 /** 文章所属系列 id：文章所在目录相对内容根的路径；归属规则见 GLOSSARY 系列（Series） */
 export function seriesIdOfPost(post: Post): string | null {
   const { filePath } = post
-  const prefix = `${CONTENT_ROOT}/`
-  if (!filePath?.startsWith(prefix)) {
-    throw new Error(`文章 ${post.id} 的 filePath 不在内容根 ${CONTENT_ROOT} 下：${filePath}`)
+  const root = [CONTENT_ROOT, FIXTURE_CONTENT_ROOT].find((candidate) =>
+    filePath?.startsWith(`${candidate}/`),
+  )
+  if (!filePath || !root) {
+    throw new Error(
+      `文章 ${post.id} 的 filePath 不在内容根 ${CONTENT_ROOT} 或 ${FIXTURE_CONTENT_ROOT} 下：${filePath}`,
+    )
   }
 
-  const relative = filePath.slice(prefix.length)
+  const relative = filePath.slice(root.length + 1)
   const slash = relative.lastIndexOf('/')
   return slash === -1 ? null : relative.slice(0, slash)
 }
