@@ -155,19 +155,23 @@ test.describe('文章详情页正文代码块一键复制', () => {
         await expect(button).toHaveText('复制', { timeout: 1800 })
       })
 
-      test('复制按钮默认弱化，hover 与键盘 focus 时变清晰', async ({ page }) => {
+      test('复制按钮默认隐藏，hover 代码块与键盘 focus 时显示', async ({ page }) => {
         const button = copyButtons(page).first()
-        await expect(button).toBeVisible()
+        await expect(button).toHaveCount(1)
 
         const restingOpacity = await button.evaluate((el) => getComputedStyle(el).opacity)
-        expect(Number(restingOpacity)).toBeLessThan(1)
+        expect(Number(restingOpacity)).toBe(0)
 
-        await button.hover()
+        await page.locator('.prose pre').first().hover()
         await expect
           .poll(async () => Number(await button.evaluate((el) => getComputedStyle(el).opacity)))
           .toBe(1)
 
         await page.mouse.move(0, 0)
+        await expect
+          .poll(async () => Number(await button.evaluate((el) => getComputedStyle(el).opacity)))
+          .toBe(0)
+
         let focused = false
         for (let i = 0; i < 30 && !focused; i += 1) {
           await page.keyboard.press('Tab')
@@ -176,10 +180,15 @@ test.describe('文章详情页正文代码块一键复制', () => {
           )
         }
         expect(focused).toBe(true)
-        const focusOpacity = await page.evaluate(() =>
-          Number(getComputedStyle(document.activeElement as HTMLElement).opacity),
-        )
-        expect(focusOpacity).toBe(1)
+        await expect
+          .poll(async () =>
+            Number(
+              await page.evaluate(
+                () => getComputedStyle(document.activeElement as HTMLElement).opacity,
+              ),
+            ),
+          )
+          .toBe(1)
       })
     })
   }
