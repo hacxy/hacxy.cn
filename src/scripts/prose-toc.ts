@@ -1,18 +1,16 @@
 /**
- * 文章详情页目录轨的渐进增强：
+ * 文章详情页目录（宽屏目录轨 + 窄屏目录条）的渐进增强：
  * 1. 给正文二 / 三级标题追加可复制的 `#` 锚点链接（只在运行时注入，不进入 RSS 订阅内容）；
- * 2. 滚动时在右侧目录轨中高亮当前所在小节，并同步 `aria-current="location"`。
+ * 2. 滚动时高亮当前所在小节，同步 `aria-current="location"`、目录条上的当前小节文案与阅读进度。
  *
- * 目录本身由页面在构建期按标题数据渲染（`nav.prose-toc`），无脚本时也能跳转。
+ * 目录本身由页面在构建期按标题数据渲染（`nav.prose-toc` 与 `.prose-toc-bar`），无脚本时也能跳转。
  */
 const HEADING_SELECTOR = 'h2[id], h3[id]'
+/** 目录：宽屏目录轨与窄屏目录条，两者共享同一份高亮状态 */
+const TOC_LINK_SELECTOR = '.prose-toc a[href^="#"], .prose-toc-bar a[href^="#"]'
+const PROSE_HEADING_SELECTOR = '.prose h2[id], .prose h3[id]'
 /** 标题顶部滚到视口这个位置以内，才算进入该小节；需盖过吸顶顶栏 */
 const ACTIVE_OFFSET = 140
-
-interface TocItem {
-  link: HTMLAnchorElement
-  heading: HTMLElement | null
-}
 
 function addHeadingAnchors(prose: HTMLElement) {
   for (const heading of prose.querySelectorAll<HTMLElement>(HEADING_SELECTOR)) {
@@ -27,33 +25,42 @@ function addHeadingAnchors(prose: HTMLElement) {
 }
 
 function bindTocHighlight() {
-  const toc = document.querySelector<HTMLElement>('.prose-toc')
-  if (!toc) return
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(TOC_LINK_SELECTOR))
+  const headings = Array.from(document.querySelectorAll<HTMLElement>(PROSE_HEADING_SELECTOR))
+  if (links.length === 0 || headings.length === 0) return
 
-  const items: TocItem[] = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')).map(
-    (link) => ({
-      link,
-      heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-    }),
+  const textById = new Map(
+    links.map((link) => [decodeURIComponent(link.hash.slice(1)), link.textContent?.trim() ?? '']),
   )
-  if (items.length === 0) return
+  const currentLabel = document.querySelector<HTMLElement>('[data-prose-toc-current]')
+  const progressBar = document.querySelector<HTMLElement>('[data-prose-toc-progress]')
 
   let scheduled = false
   const update = () => {
     scheduled = false
-    let active = items[0]
-    for (const item of items) {
-      if (item.heading && item.heading.getBoundingClientRect().top - ACTIVE_OFFSET <= 0) {
-        active = item
+    let active = headings[0]
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top - ACTIVE_OFFSET <= 0) {
+        active = heading
       } else {
         break
       }
     }
-    for (const item of items) {
-      const isActive = item === active
-      item.link.classList.toggle('is-active', isActive)
-      if (isActive) item.link.setAttribute('aria-current', 'location')
-      else item.link.removeAttribute('aria-current')
+
+    const activeId = active.id
+    for (const link of links) {
+      const isActive = decodeURIComponent(link.hash.slice(1)) === activeId
+      link.classList.toggle('is-active', isActive)
+      if (isActive) link.setAttribute('aria-current', 'location')
+      else link.removeAttribute('aria-current')
+    }
+
+    if (currentLabel) currentLabel.textContent = textById.get(activeId) ?? ''
+
+    if (progressBar) {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight
+      const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0
+      progressBar.style.transform = `scaleX(${progress})`
     }
   }
 

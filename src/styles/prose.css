@@ -35,6 +35,24 @@
   scroll-margin-top: calc(var(--header-height) + 24px);
 }
 
+/*
+ * 窄屏出现目录条时，标题的滚动留白再加目录条高度，避免锚点跳转后标题被目录条遮住。
+ * 断点与 posts/[...path].astro 渲染目录条的条件一致。
+ */
+@media (max-width: 1000px) {
+  .post-layout:not(.series-page) .prose h2,
+  .post-layout:not(.series-page) .prose h3 {
+    scroll-margin-top: calc(var(--header-height) + var(--prose-toc-bar-height) + 24px);
+  }
+}
+
+@media (max-width: 1199px) {
+  .post-layout.series-page .prose h2,
+  .post-layout.series-page .prose h3 {
+    scroll-margin-top: calc(var(--header-height) + var(--prose-toc-bar-height) + 24px);
+  }
+}
+
 .prose a {
   color: var(--prose-accent);
   text-decoration: underline;

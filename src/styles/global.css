@@ -20,6 +20,11 @@
   --prose-toc-width: 190px;
   --prose-toc-gap: 56px;
   /*
+   * 窄屏目录条的高度；与 ProseTocBar 的触发条高度、posts/[...path].astro 为目录条
+   * 预留的 padding-top、prose.css 标题锚点的 scroll-margin-top 共用。
+   */
+  --prose-toc-bar-height: 44px;
+  /*
    * 站点顶栏高度 = .header-inner 上下内边距 40px + 导航行高（0.9rem × 1.7，继承 body 行高）
    * + 顶栏 1px 底边框，供吸顶侧边栏偏移。改动 BaseLayout 中 .header-inner 的垂直内边距
    * 或导航字号 / 行高时必须同步更新此值。

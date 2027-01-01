@@ -5,6 +5,7 @@ import PostNav from '../../components/PostNav.astro'
 import SeriesNav from '../../components/SeriesNav.astro'
 import SeriesDrawer from '../../components/SeriesDrawer.astro'
 import SeriesTrigger from '../../components/SeriesTrigger.astro'
+import ProseTocBar from '../../components/ProseTocBar.astro'
 import '../../styles/prose.css'
 import { adjacentPosts, postTitle } from '../../utils/posts'
 import { postSeriesTree } from '../../utils/series'
@@ -67,14 +68,17 @@ const hasToc = tocHeadings.length > 0
       <PostNav adjacent={adjacent} />
     </article>
     {hasToc && (
-      <nav class="prose-toc" aria-label="目录">
-        <p class="prose-toc-title">目录</p>
-        {tocHeadings.map((heading) => (
-          <a class:list={{ 'is-h3': heading.depth === 3 }} href={`#${heading.slug}`}>
-            {heading.text}
-          </a>
-        ))}
-      </nav>
+      <>
+        <ProseTocBar headings={tocHeadings} series={Boolean(seriesTree)} />
+        <nav class="prose-toc" aria-label="目录">
+          <p class="prose-toc-title">目录</p>
+          {tocHeadings.map((heading) => (
+            <a class:list={{ 'is-h3': heading.depth === 3 }} href={`#${heading.slug}`}>
+              {heading.text}
+            </a>
+          ))}
+        </nav>
+      </>
     )}
   </div>
   {seriesTree && (
@@ -186,16 +190,25 @@ const hasToc = tocHeadings.length > 0
     color: #fff;
   }
 
-  /* 目录轨在各自栅格断点以下收起（系列布局先于默认文章布局收起） */
+  /* 目录轨在各自栅格断点以下收起（系列布局先于默认文章布局收起），
+     窄屏改由吸顶目录条承担导航，为固定定位的目录条预留同等高度的顶部留白 */
   @media (max-width: 1199px) {
     .series-page .prose-toc {
       display: none;
+    }
+
+    .post-layout.series-page.has-toc {
+      padding-top: var(--prose-toc-bar-height);
     }
   }
 
   @media (max-width: 1000px) {
     .post-layout:not(.series-page) .prose-toc {
       display: none;
+    }
+
+    .post-layout.has-toc:not(.series-page) {
+      padding-top: var(--prose-toc-bar-height);
     }
   }
 

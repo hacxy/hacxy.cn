@@ -1,0 +1,241 @@
+---
+/**
+ * 窄屏文章详情页的目录条：吸顶在站点顶栏下方，展示当前小节，点击下拉展开完整目录。
+ * 宽屏（目录轨可见时）隐藏；断点耦合见 global.css 的目录轨变量注释。
+ */
+import { Icon } from 'astro-icon/components'
+
+interface Props {
+  headings: Array<{ slug: string; text: string; depth: number }>
+  /** 系列布局的目录轨在 1200px 才出现，目录条相应在 <1200px 展示 */
+  series?: boolean
+}
+
+const { headings, series = false } = Astro.props
+const initialText = headings[0]?.text ?? '—'
+---
+
+{headings.length > 0 && (
+  <div class:list={['prose-toc-bar', { 'is-series': series }]} data-prose-toc-bar data-open="false">
+    <button
+      class="toc-bar-trigger"
+      type="button"
+      aria-label="展开目录"
+      aria-controls="prose-toc-bar-panel"
+      aria-expanded="false"
+      data-toc-bar-trigger
+    >
+      <span class="toc-bar-label">目录</span>
+      <span class="toc-bar-current" data-prose-toc-current>
+        {initialText}
+      </span>
+      <Icon
+        class="toc-bar-chevron"
+        name="lucide:chevron-down"
+        width={16}
+        height={16}
+        aria-hidden="true"
+      />
+    </button>
+    <span class="toc-bar-progress" data-prose-toc-progress aria-hidden="true" />
+    <div class="toc-bar-panel" id="prose-toc-bar-panel" data-toc-bar-panel>
+      <nav aria-label="目录列表">
+        {headings.map((heading) => (
+          <a
+            class:list={['toc-bar-link', { 'is-h3': heading.depth === 3 }]}
+            href={`#${heading.slug}`}
+            data-toc-bar-link
+          >
+            <span class="toc-bar-dot" aria-hidden="true" />
+            {heading.text}
+          </a>
+        ))}
+      </nav>
+    </div>
+  </div>
+)}
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-prose-toc-bar]')
+
+  if (bar) {
+    const trigger = bar.querySelector<HTMLButtonElement>('[data-toc-bar-trigger]')
+    const panel = bar.querySelector<HTMLElement>('[data-toc-bar-panel]')
+
+    if (trigger && panel) {
+      const setOpen = (open: boolean, restoreFocus = false) => {
+        bar.dataset.open = String(open)
+        trigger.setAttribute('aria-expanded', String(open))
+        if (!open && restoreFocus) trigger.focus()
+      }
+
+      trigger.addEventListener('click', () => setOpen(bar.dataset.open !== 'true'))
+      for (const link of panel.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
+        link.addEventListener('click', () => setOpen(false))
+      }
+
+      document.addEventListener('click', (event) => {
+        if (bar.dataset.open !== 'true') return
+        if (!bar.contains(event.target as Node)) setOpen(false)
+      })
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || bar.dataset.open !== 'true') return
+        event.preventDefault()
+        setOpen(false, true)
+      })
+    }
+  }
+</script>
+
+<style>
+  .prose-toc-bar {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    left: 0;
+    /* 低于顶栏 --z-header，高于正文内容 */
+    z-index: 10;
+  }
+
+  .toc-bar-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: var(--prose-toc-bar-height);
+    padding: 0 24px;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+    background: rgb(11 13 16 / 92%);
+    backdrop-filter: blur(8px);
+    color: var(--color-muted);
+    font-family: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .toc-bar-label {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    color: var(--color-faint);
+  }
+
+  .toc-bar-current {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-fg);
+  }
+
+  .toc-bar-chevron {
+    flex: none;
+    transition: transform 0.2s ease;
+  }
+
+  [data-open='true'] .toc-bar-chevron {
+    transform: rotate(180deg);
+  }
+
+  .toc-bar-progress {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: var(--color-prose-accent);
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  .toc-bar-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: 62dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-bg);
+    box-shadow: 0 16px 32px rgb(0 0 0 / 55%);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  [data-open='true'] .toc-bar-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease,
+      visibility 0s linear 0s;
+  }
+
+  .toc-bar-panel nav {
+    padding: 10px 0 14px;
+  }
+
+  .toc-bar-link {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 24px;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .toc-bar-link:hover {
+    color: var(--color-fg);
+    text-decoration: none;
+  }
+
+  .toc-bar-dot {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-border);
+    transform: translateY(-1px);
+    transition: background 0.15s ease;
+  }
+
+  .toc-bar-link.is-h3 {
+    padding-left: 40px;
+    font-size: 0.8rem;
+  }
+
+  .toc-bar-link.is-active {
+    color: #fff;
+  }
+
+  .toc-bar-link.is-active .toc-bar-dot {
+    background: var(--color-prose-accent);
+  }
+
+  /* 目录轨可见的宽度下隐藏目录条（系列布局的目录轨更晚出现） */
+  @media (min-width: 1001px) {
+    .prose-toc-bar:not(.is-series) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .prose-toc-bar.is-series {
+      display: none;
+    }
+  }
+</style>
