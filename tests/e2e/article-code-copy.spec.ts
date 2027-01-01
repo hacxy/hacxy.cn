@@ -66,7 +66,7 @@ test.describe('文章详情页正文代码块一键复制', () => {
         await gotoFixture(page, layout.path)
       })
 
-      test('每个正文代码块都有一个位于右上角的复制按钮，行内代码没有', async ({ page }) => {
+      test('每个正文代码块都有一个位于标题栏右上角的复制按钮，行内代码没有', async ({ page }) => {
         const pres = page.locator('.prose pre')
         await expect(pres).toHaveCount(2)
         await expect(copyButtons(page)).toHaveCount(2)
@@ -80,23 +80,27 @@ test.describe('文章详情页正文代码块一键复制', () => {
         await expect(page.locator('.prose p button')).toHaveCount(0)
 
         const geometry = await page.evaluate(() => {
-          const pre = document.querySelector('.prose pre')!
-          const button = document.querySelector('.prose button')!
+          const block = document.querySelector('.prose .code-block')!
+          const pre = block.querySelector('pre')!
+          const button = block.querySelector('button')!
+          const blockRect = block.getBoundingClientRect()
           const preRect = pre.getBoundingClientRect()
           const buttonRect = button.getBoundingClientRect()
           return {
-            topOffset: buttonRect.top - preRect.top,
-            rightOffset: preRect.right - buttonRect.right,
-            insidePre:
-              buttonRect.left >= preRect.left &&
-              buttonRect.right <= preRect.right + 1 &&
-              buttonRect.top >= preRect.top - 1 &&
-              buttonRect.bottom <= preRect.bottom + 1,
+            language: block.getAttribute('data-language'),
+            topOffset: buttonRect.top - blockRect.top,
+            rightOffset: blockRect.right - buttonRect.right,
+            insideHeader:
+              buttonRect.left >= blockRect.left &&
+              buttonRect.right <= blockRect.right + 1 &&
+              buttonRect.top >= blockRect.top - 1 &&
+              buttonRect.bottom <= preRect.top + 1,
           }
         })
-        expect(geometry.insidePre).toBe(true)
+        expect(geometry.language).toBe('js')
+        expect(geometry.insideHeader).toBe(true)
         expect(geometry.topOffset).toBeGreaterThanOrEqual(0)
-        expect(geometry.topOffset).toBeLessThanOrEqual(24)
+        expect(geometry.topOffset).toBeLessThanOrEqual(16)
         expect(geometry.rightOffset).toBeGreaterThanOrEqual(0)
         expect(geometry.rightOffset).toBeLessThanOrEqual(24)
       })

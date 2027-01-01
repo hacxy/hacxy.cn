@@ -7,8 +7,14 @@ import { site } from '../data/site'
 interface Props {
   title: string
   description?: string
-  /** 布局变体：default 单栏正文；wide 双栏首页；series 左侧系列侧边栏 + 正文 */
-  layout?: 'default' | 'wide' | 'series'
+  /**
+   * 布局变体：
+   * - default 单栏正文；
+   * - wide 双栏首页；
+   * - article 文章详情页（无系列）：正文 + 右侧目录轨；
+   * - series 文章详情页（系列）：左侧系列侧边栏 + 正文 + 宽屏右侧目录轨。
+   */
+  layout?: 'default' | 'wide' | 'article' | 'series'
 }
 
 const { title, description = site.title, layout = 'default' } = Astro.props
@@ -57,7 +63,14 @@ const isActive = (href: string) =>
       </div>
     </header>
     <main
-      class:list={['container', { wide: layout === 'wide', 'series-layout': layout === 'series' }]}
+      class:list={[
+        'container',
+        {
+          wide: layout === 'wide',
+          'article-layout': layout === 'article',
+          'series-layout': layout === 'series',
+        },
+      ]}
     >
       <slot />
     </main>
@@ -156,11 +169,26 @@ const isActive = (href: string) =>
     max-width: 840px;
   }
 
+  .article-layout {
+    /* 正文 + 间距 + 目录轨 + 容器左右内边距 48px */
+    max-width: calc(var(--content-width) + var(--prose-toc-gap) + var(--prose-toc-width) + 48px);
+  }
+
   .series-layout {
-    /* 正文 + 侧边栏 + 间距（变量见 global.css，网格见 posts/[...path].astro）+ 容器左右内边距 48px */
+    /* 正文 + 侧边栏 + 间距 + 容器左右内边距 48px */
     max-width: calc(
       var(--content-width) + var(--series-sidebar-width) + var(--series-sidebar-gap) + 48px
     );
+  }
+
+  /* 系列布局在目录轨断点（≥1200px）同时容纳右侧目录轨 */
+  @media (min-width: 1200px) {
+    .series-layout {
+      max-width: calc(
+        var(--content-width) + var(--series-sidebar-width) + var(--series-sidebar-gap) +
+          var(--prose-toc-gap) + var(--prose-toc-width) + 48px
+      );
+    }
   }
 
   .site-footer {

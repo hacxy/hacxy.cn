@@ -52,6 +52,8 @@ function enhancePre(pre: HTMLPreElement) {
   const code = pre.querySelector('code') ?? pre
   const wrapper = document.createElement('div')
   wrapper.className = 'code-block'
+  // 把 fence 的语言标记提到外层，样式据此渲染代码块标题栏
+  if (pre.dataset.language) wrapper.dataset.language = pre.dataset.language
 
   const contextId = `code-copy-context-${nextCodeBlockId++}`
   const context = document.createElement('span')

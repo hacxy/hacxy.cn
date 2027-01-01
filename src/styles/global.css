@@ -6,9 +6,19 @@
   --color-faint: #5a616b;
   --color-border: #1c2127;
   --color-accent: #ffffff;
+  /* 正文内的强调色：仅用于正文链接、提示块与目录轨高亮 */
+  --color-prose-accent: #7aa2f7;
   --content-width: 720px;
   --series-sidebar-width: 230px;
   --series-sidebar-gap: 56px;
+  /*
+   * 文章详情页正文右侧目录轨的宽度与列间距；
+   * 与 BaseLayout 的容器宽度计算、posts/[...path].astro 的网格列定义共用。
+   * 目录轨断点耦合：默认文章布局 1001px（BaseLayout .article-layout、页面 .post-layout），
+   * 系列布局 1200px（BaseLayout .series-layout、页面 .series-page），改动需多处同步。
+   */
+  --prose-toc-width: 190px;
+  --prose-toc-gap: 56px;
   /*
    * 站点顶栏高度 = .header-inner 上下内边距 40px + 导航行高（0.9rem × 1.7，继承 body 行高）
    * + 顶栏 1px 底边框，供吸顶侧边栏偏移。改动 BaseLayout 中 .header-inner 的垂直内边距
