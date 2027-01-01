@@ -5,6 +5,8 @@ import PostNav from '../../components/PostNav.astro'
 import SeriesNav from '../../components/SeriesNav.astro'
 import SeriesDrawer from '../../components/SeriesDrawer.astro'
 import SeriesTrigger from '../../components/SeriesTrigger.astro'
+// PROTOTYPE：文章详情页 Markdown 主题风格原型（仅开发环境渲染，勿合入主线）
+import PrototypeSwitcher from '../../components/PrototypeSwitcher.astro'
 import { adjacentPosts, postTitle } from '../../utils/posts'
 import { postSeriesTree } from '../../utils/series'
 import { normalizeTag, tagHref } from '../../utils/tags'
@@ -35,6 +37,14 @@ const title = postTitle(post)
   description={post.data.description}
   layout={seriesTree ? 'series' : 'default'}
 >
+  {import.meta.env.DEV && <script is:inline>
+    ;(() => {
+      const KEYS = ['A', 'B', 'C', 'D']
+      const raw = new URLSearchParams(location.search).get('variant')
+      const key = raw ? raw.toUpperCase() : 'A'
+      document.documentElement.dataset.proseVariant = KEYS.includes(key) ? key : 'A'
+    })()
+  </script>}
   <div class={seriesTree ? 'series-page' : undefined}>
     {seriesTree && (
       <aside class="series-sidebar" aria-label="系列导航">
@@ -69,6 +79,7 @@ const title = postTitle(post)
       <SeriesDrawer tree={seriesTree} currentId={post.id} />
     </>
   )}
+  {import.meta.env.DEV && <PrototypeSwitcher />}
 </BaseLayout>
 
 <script>

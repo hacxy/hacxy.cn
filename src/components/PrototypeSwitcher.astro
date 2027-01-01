@@ -1,0 +1,997 @@
+---
+/**
+ * PROTOTYPE — 仅开发环境，勿合入主线。
+ *
+ * 问题：文章详情页的 Markdown 渲染主题应该是什么样？
+ * 答案形态：在现有文章详情页路由上给出 4 个方向，通过 ?variant=A|B|C|D 切换：
+ *   A · 报刊排印（衬线 / 首行缩进 / 编号章节 / 居中引文）
+ *   B · 终端手册（等宽标题 / 行号代码窗 / 网格表格）
+ *   C · 文档站（右侧目录轨 / 卡片代码 / 提示块）
+ *   D · 现状基线（当前线上样式，便于对照）
+ * 生产构建不渲染本组件（调用处 import.meta.env.DEV 门控）。
+ */
+---
+
+<div class="proto-bar" data-proto-bar>
+  <button type="button" class="proto-arrow" data-proto-prev aria-label="上一个风格">
+    ←
+  </button>
+  <span class="proto-label" data-proto-label>
+    …
+  </span>
+  <button type="button" class="proto-arrow" data-proto-next aria-label="下一个风格">
+    →
+  </button>
+</div>
+
+<style is:inline>
+  /* ---------- 原型切换条 ---------- */
+  .proto-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    transform: translateX(-50%);
+    border: 1px solid #3b424c;
+    border-radius: 999px;
+    background: rgb(23 27 33 / 92%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+    color: #e7e9ec;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    backdrop-filter: blur(8px);
+  }
+
+  .proto-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .proto-arrow:hover {
+    background: #2a3038;
+  }
+
+  .proto-label {
+    min-width: 210px;
+    text-align: center;
+    white-space: nowrap;
+    color: #fff;
+  }
+
+  /* ---------- 原型补充结构：目录轨、锚点、表格滚动容器 ---------- */
+  .proto-toc {
+    display: none;
+  }
+
+  .proto-anchor {
+    display: none;
+  }
+
+  /* 目录轨只在 C 变体且足够宽（见下方网格断点）时显示 */
+  html[data-prose-variant='C'] .proto-toc {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-height) + 24px);
+    align-self: start;
+    max-height: calc(100vh - var(--header-height) - 48px);
+    overflow-y: auto;
+    border-left: 1px solid #1c2127;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .proto-toc-title {
+    margin: 0 0 10px;
+    padding-left: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #5a616b;
+  }
+
+  .proto-toc a {
+    display: block;
+    margin-left: -1px;
+    padding: 4px 0 4px 13px;
+    border-left: 2px solid transparent;
+    color: #8b929c;
+    text-decoration: none;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .proto-toc a:hover {
+    color: #e7e9ec;
+    text-decoration: none;
+  }
+
+  .proto-toc a.is-h3 {
+    padding-left: 25px;
+    font-size: 0.74rem;
+  }
+
+  .proto-toc a.is-active {
+    border-left-color: #7aa2f7;
+    color: #fff;
+  }
+
+  /* ---------- C 变体页面网格：正文 + 右侧目录轨 ---------- */
+  @media (min-width: 1151px) {
+    html[data-prose-variant='C'] main.container.series-layout {
+      /* 正文 + 系列侧栏 + 间距 + 目录轨 190px + 间距 44px + 容器左右内边距 48px */
+      max-width: calc(
+        var(--content-width) + var(--series-sidebar-width) + var(--series-sidebar-gap) + 190px +
+          44px + 48px
+      );
+    }
+
+    html[data-prose-variant='C'] .series-page {
+      grid-template-columns: var(--series-sidebar-width) minmax(0, 1fr) 190px;
+      column-gap: 44px;
+    }
+  }
+
+  /* 系列布局在 1151px 以下收起目录轨（网格回到两栏） */
+  @media (max-width: 1150px) {
+    html[data-prose-variant='C'] .series-page .proto-toc {
+      display: none;
+    }
+  }
+
+  /* 非系列布局在 1001px 以下收起目录轨 */
+  @media (max-width: 1000px) {
+    html[data-prose-variant='C'] .proto-toc {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1001px) {
+    html[data-prose-variant='C'] main.container:not(.series-layout) {
+      max-width: calc(var(--content-width) + 190px + 44px + 48px);
+    }
+
+    html[data-prose-variant='C'] main.container:not(.series-layout) > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px;
+      column-gap: 44px;
+      align-items: start;
+    }
+  }
+
+  /* =========================================================
+     A · 报刊排印 —— 衬线正文、首行缩进、编号章节、居中引文
+     ========================================================= */
+  html[data-prose-variant='A'] .prose {
+    --proto-serif:
+      'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', Georgia, 'Times New Roman', serif;
+    counter-reset: proto-sec;
+    font-family: var(--proto-serif);
+    font-size: 1.04rem;
+    line-height: 2.05;
+    letter-spacing: 0.01em;
+    color: #dfe2e7;
+  }
+
+  html[data-prose-variant='A'] .prose p {
+    margin: 0 0 1.5em;
+    text-indent: 2em;
+  }
+
+  html[data-prose-variant='A'] .prose h2 {
+    counter-increment: proto-sec;
+    margin: 3.4rem 0 1.5rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgb(231 233 236 / 22%);
+    font-family: var(--proto-serif);
+    font-size: 1.32rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+  }
+
+  html[data-prose-variant='A'] .prose h2::before {
+    content: counter(proto-sec, decimal-leading-zero);
+    display: inline-block;
+    margin-right: 0.8em;
+    padding-right: 0.7em;
+    border-right: 1px solid #3a4149;
+    color: #8b929c;
+    font-family: var(--font-mono);
+    font-size: 0.6em;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    vertical-align: 0.3em;
+  }
+
+  html[data-prose-variant='A'] .prose h3 {
+    margin: 2.4rem 0 0.9rem;
+    font-family: var(--proto-serif);
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #eef0f3;
+  }
+
+  html[data-prose-variant='A'] .prose h3::before {
+    content: '◆';
+    margin-right: 0.5em;
+    color: #6f7782;
+    font-size: 0.55em;
+    vertical-align: 0.25em;
+  }
+
+  html[data-prose-variant='A'] .prose strong {
+    color: #fff;
+    font-weight: 700;
+  }
+
+  html[data-prose-variant='A'] .prose em {
+    font-style: normal;
+    -webkit-text-emphasis: filled dot;
+    text-emphasis: filled dot;
+    -webkit-text-emphasis-position: under right;
+    text-emphasis-position: under right;
+  }
+
+  html[data-prose-variant='A'] .prose a {
+    border-bottom: 1px solid #5a616b;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  html[data-prose-variant='A'] .prose a:hover {
+    border-bottom-color: #fff;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  html[data-prose-variant='A'] .prose blockquote {
+    margin: 2.6em 0;
+    padding: 1.3em 1.8em 1.4em;
+    border-top: 1px solid #232a31;
+    border-bottom: 1px solid #232a31;
+    color: #b9bfc7;
+    font-size: 0.98em;
+    line-height: 1.95;
+  }
+
+  html[data-prose-variant='A'] .prose blockquote::before {
+    content: '“';
+    display: block;
+    margin-bottom: 0.35em;
+    color: #4a525c;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.2em;
+    line-height: 0.5;
+  }
+
+  html[data-prose-variant='A'] .prose blockquote p {
+    margin: 0 0 0.6em;
+    text-indent: 0;
+  }
+
+  html[data-prose-variant='A'] .prose blockquote p:last-child {
+    margin-bottom: 0;
+  }
+
+  html[data-prose-variant='A'] .prose ul,
+  html[data-prose-variant='A'] .prose ol {
+    margin: 0 0 1.7em;
+    padding-left: 1.7em;
+    list-style: none;
+  }
+
+  html[data-prose-variant='A'] .prose li {
+    position: relative;
+    margin: 0.3em 0;
+    line-height: 1.95;
+  }
+
+  html[data-prose-variant='A'] .prose ul > li::before {
+    content: '';
+    position: absolute;
+    top: 0.9em;
+    left: -1.1em;
+    width: 0.38em;
+    height: 0.38em;
+    border-radius: 50%;
+    background: #59616b;
+  }
+
+  html[data-prose-variant='A'] .prose ol {
+    counter-reset: proto-ol;
+  }
+
+  html[data-prose-variant='A'] .prose ol > li {
+    counter-increment: proto-ol;
+  }
+
+  html[data-prose-variant='A'] .prose ol > li::before {
+    content: counter(proto-ol, decimal-leading-zero);
+    position: absolute;
+    top: 0.2em;
+    left: -2.2em;
+    width: 1.8em;
+    color: #7a828c;
+    font-family: var(--font-mono);
+    font-size: 0.78em;
+    text-align: right;
+  }
+
+  html[data-prose-variant='A'] .prose :not(pre) > code {
+    padding: 0.1em 0.36em;
+    border-radius: 2px;
+    background: #151a20;
+    color: #c9cfd8;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    letter-spacing: 0;
+  }
+
+  html[data-prose-variant='A'] .prose .code-block {
+    margin: 2em 0;
+  }
+
+  html[data-prose-variant='A'] .prose pre {
+    padding: 1.15em 1.3em;
+    border-top: 1px solid #232a31;
+    border-bottom: 1px solid #232a31;
+    border-radius: 0;
+    background-color: #0f1318 !important;
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  html[data-prose-variant='A'] .prose .code-copy-button {
+    border-radius: 0;
+    background: #0f1318;
+  }
+
+  html[data-prose-variant='A'] .prose .proto-table {
+    margin: 2em 0;
+    overflow-x: auto;
+  }
+
+  html[data-prose-variant='A'] .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92em;
+    line-height: 1.7;
+  }
+
+  html[data-prose-variant='A'] .prose th {
+    padding: 0.6em 0.9em;
+    border-top: 1px solid rgb(231 233 236 / 55%);
+    border-bottom: 1px solid rgb(231 233 236 / 55%);
+    color: #f2f4f6;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  html[data-prose-variant='A'] .prose td {
+    padding: 0.62em 0.9em;
+    border-bottom: 1px solid #1c2127;
+    color: #c6cbd2;
+  }
+
+  html[data-prose-variant='A'] .prose tbody tr:last-child td {
+    border-bottom: 1px solid rgb(231 233 236 / 55%);
+  }
+
+  html[data-prose-variant='A'] .prose img {
+    margin: 2em auto;
+    border: 1px solid #1c2127;
+    border-radius: 0;
+  }
+
+  html[data-prose-variant='A'] .prose hr {
+    margin: 3.2em auto;
+    border: 0;
+    text-align: center;
+  }
+
+  html[data-prose-variant='A'] .prose hr::after {
+    content: '∗　∗　∗';
+    color: #5a616b;
+    font-family: var(--proto-serif);
+    letter-spacing: 0.4em;
+  }
+
+  /* =========================================================
+     B · 终端手册 —— 等宽标题、行号代码窗、网格表格
+     ========================================================= */
+  html[data-prose-variant='B'] .prose {
+    --proto-accent-b: #7dd3fc;
+    counter-reset: proto-sec;
+    max-width: 660px;
+    font-size: 0.94rem;
+    line-height: 1.78;
+    color: #d4d8de;
+  }
+
+  html[data-prose-variant='B'] .prose p {
+    margin: 0 0 1.05em;
+  }
+
+  html[data-prose-variant='B'] .prose h2 {
+    counter-increment: proto-sec;
+    margin: 2.8rem 0 1.1rem;
+    padding-bottom: 0.5em;
+    border-bottom: 1px dashed #29313a;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-prose-variant='B'] .prose h2::before {
+    content: '## ' counter(proto-sec);
+    margin-right: 0.8em;
+    color: #4a525c;
+    font-weight: 400;
+  }
+
+  html[data-prose-variant='B'] .prose h3 {
+    margin: 2rem 0 0.8rem;
+    color: #e7e9ec;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  html[data-prose-variant='B'] .prose h3::before {
+    content: '### ';
+    color: #4a525c;
+    font-weight: 400;
+  }
+
+  html[data-prose-variant='B'] .prose strong {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  html[data-prose-variant='B'] .prose em {
+    color: var(--proto-accent-b);
+    font-style: normal;
+  }
+
+  html[data-prose-variant='B'] .prose a {
+    color: var(--proto-accent-b);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+
+  html[data-prose-variant='B'] .prose blockquote {
+    margin: 1.5em 0;
+    padding: 0.85em 1.1em 0.95em;
+    border: 1px solid #1e252d;
+    border-left: 3px solid var(--proto-accent-b);
+    border-radius: 0;
+    background: #0e1318;
+    color: #b8bfc8;
+    font-size: 0.95em;
+  }
+
+  html[data-prose-variant='B'] .prose blockquote::before {
+    content: 'NOTE';
+    display: block;
+    margin-bottom: 0.45em;
+    color: var(--proto-accent-b);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.16em;
+  }
+
+  html[data-prose-variant='B'] .prose blockquote p {
+    margin: 0;
+  }
+
+  html[data-prose-variant='B'] .prose ul,
+  html[data-prose-variant='B'] .prose ol {
+    margin: 0 0 1.3em;
+    padding-left: 1.5em;
+    list-style: none;
+  }
+
+  html[data-prose-variant='B'] .prose li {
+    position: relative;
+    margin: 0.28em 0;
+  }
+
+  html[data-prose-variant='B'] .prose ul > li::before {
+    content: '-';
+    position: absolute;
+    left: -1.15em;
+    color: #5a616b;
+    font-family: var(--font-mono);
+  }
+
+  html[data-prose-variant='B'] .prose ol {
+    counter-reset: proto-ol;
+  }
+
+  html[data-prose-variant='B'] .prose ol > li {
+    counter-increment: proto-ol;
+  }
+
+  html[data-prose-variant='B'] .prose ol > li::before {
+    content: counter(proto-ol) '.';
+    position: absolute;
+    left: -1.7em;
+    width: 1.35em;
+    color: #7a828c;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    text-align: right;
+  }
+
+  html[data-prose-variant='B'] .prose :not(pre) > code {
+    padding: 0.1em 0.4em;
+    border: 1px solid #232a32;
+    border-radius: 3px;
+    background: #11161c;
+    color: #cfd8e3;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+  }
+
+  html[data-prose-variant='B'] .prose .code-block {
+    margin: 1.5em 0;
+    overflow: hidden;
+    border: 1px solid #202832;
+    border-radius: 4px;
+    background: #0c1015;
+  }
+
+  html[data-prose-variant='B'] .prose .code-block::before {
+    content: attr(data-language);
+    display: block;
+    padding: 5px 12px;
+    border-bottom: 1px solid #202832;
+    background: #10161d;
+    color: #7b8491;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  html[data-prose-variant='B'] .prose pre {
+    margin: 0;
+    padding: 12px 16px 14px 8px;
+    border-radius: 0;
+    background-color: #0c1015 !important;
+    font-size: 0.79rem;
+    line-height: 1.75;
+    counter-reset: proto-line;
+  }
+
+  html[data-prose-variant='B'] .prose pre code {
+    font-size: 1em;
+  }
+
+  html[data-prose-variant='B'] .prose .line {
+    counter-increment: proto-line;
+  }
+
+  html[data-prose-variant='B'] .prose .line::before {
+    content: counter(proto-line);
+    display: inline-block;
+    width: 2em;
+    margin-right: 1em;
+    color: #38414c;
+    text-align: right;
+    user-select: none;
+  }
+
+  html[data-prose-variant='B'] .prose .code-copy-button {
+    top: 3px;
+    right: 8px;
+    padding: 2px 8px;
+    border-color: #2a323c;
+    border-radius: 3px;
+    background: #141b23;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+  }
+
+  html[data-prose-variant='B'] .prose .proto-table {
+    margin: 1.5em 0;
+    overflow-x: auto;
+  }
+
+  html[data-prose-variant='B'] .prose table {
+    border-collapse: collapse;
+    font-size: 0.86em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+  }
+
+  html[data-prose-variant='B'] .prose th,
+  html[data-prose-variant='B'] .prose td {
+    padding: 0.42em 0.75em;
+    border: 1px solid #202832;
+    text-align: left;
+  }
+
+  html[data-prose-variant='B'] .prose th {
+    background: #10161d;
+    color: #e7e9ec;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  html[data-prose-variant='B'] .prose td {
+    color: #c3c9d1;
+  }
+
+  html[data-prose-variant='B'] .prose img {
+    margin: 1.6em auto;
+    border: 1px solid #202832;
+    border-radius: 3px;
+  }
+
+  html[data-prose-variant='B'] .prose hr {
+    margin: 2.6em 0;
+    border: 0;
+    border-top: 1px dashed #202832;
+  }
+
+  /* =========================================================
+     C · 文档站 —— 右侧目录轨、圆角代码卡片、提示块、卡片表格
+     ========================================================= */
+  html[data-prose-variant='C'] .prose {
+    --proto-accent-c: #7aa2f7;
+    font-size: 0.97rem;
+    line-height: 1.85;
+    color: #d6dae0;
+  }
+
+  html[data-prose-variant='C'] .prose p {
+    margin: 0 0 1.15em;
+  }
+
+  html[data-prose-variant='C'] .prose h2 {
+    margin: 2.8rem 0 1.05rem;
+    padding-bottom: 0.5em;
+    border-bottom: 1px solid #1f262e;
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    scroll-margin-top: calc(var(--header-height) + 24px);
+  }
+
+  html[data-prose-variant='C'] .prose h3 {
+    margin: 2rem 0 0.8rem;
+    color: #f1f3f5;
+    font-size: 1.04rem;
+    font-weight: 600;
+    scroll-margin-top: calc(var(--header-height) + 24px);
+  }
+
+  html[data-prose-variant='C'] .prose .proto-anchor {
+    display: inline;
+    margin-left: 0.45em;
+    color: #4d5663;
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  html[data-prose-variant='C'] .prose h2:hover .proto-anchor,
+  html[data-prose-variant='C'] .prose h3:hover .proto-anchor,
+  html[data-prose-variant='C'] .prose .proto-anchor:focus-visible {
+    opacity: 1;
+  }
+
+  html[data-prose-variant='C'] .prose .proto-anchor:hover {
+    color: var(--proto-accent-c);
+  }
+
+  html[data-prose-variant='C'] .prose a {
+    color: var(--proto-accent-c);
+    text-decoration: underline;
+    text-decoration-color: rgb(122 162 247 / 45%);
+    text-underline-offset: 3px;
+  }
+
+  html[data-prose-variant='C'] .prose a:hover {
+    text-decoration-color: var(--proto-accent-c);
+  }
+
+  html[data-prose-variant='C'] .prose strong {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  html[data-prose-variant='C'] .prose blockquote {
+    margin: 1.6em 0;
+    padding: 0.95em 1.15em 1em;
+    border: 1px solid #1d2a3d;
+    border-left: 3px solid var(--proto-accent-c);
+    border-radius: 6px;
+    background: #0e1520;
+    color: #c0c8d4;
+    font-size: 0.95em;
+  }
+
+  html[data-prose-variant='C'] .prose blockquote::before {
+    content: '说明';
+    display: block;
+    margin-bottom: 0.35em;
+    color: var(--proto-accent-c);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  html[data-prose-variant='C'] .prose blockquote p {
+    margin: 0;
+  }
+
+  html[data-prose-variant='C'] .prose ul,
+  html[data-prose-variant='C'] .prose ol {
+    margin: 0 0 1.25em;
+    padding-left: 1.4em;
+  }
+
+  html[data-prose-variant='C'] .prose li {
+    margin: 0.32em 0;
+  }
+
+  html[data-prose-variant='C'] .prose li::marker {
+    color: #55606f;
+  }
+
+  html[data-prose-variant='C'] .prose :not(pre) > code {
+    padding: 0.12em 0.4em;
+    border: 1px solid #1c2735;
+    border-radius: 4px;
+    background: #111a26;
+    color: #d3e0f5;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+  }
+
+  html[data-prose-variant='C'] .prose .code-block {
+    margin: 1.5em 0;
+    overflow: hidden;
+    border: 1px solid #1c2632;
+    border-radius: 8px;
+    background: #0c1117;
+  }
+
+  html[data-prose-variant='C'] .prose .code-block::before {
+    content: attr(data-language);
+    display: block;
+    padding: 6px 12px;
+    border-bottom: 1px solid #1c2632;
+    background: #101823;
+    color: #7d8999;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  html[data-prose-variant='C'] .prose pre {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 0;
+    background-color: #0c1117 !important;
+    font-size: 0.81rem;
+    line-height: 1.7;
+  }
+
+  html[data-prose-variant='C'] .prose .code-copy-button {
+    top: 4px;
+    right: 8px;
+    padding: 2px 8px;
+    border-color: #243244;
+    border-radius: 4px;
+    background: #131d2a;
+    font-size: 0.68rem;
+  }
+
+  html[data-prose-variant='C'] .prose .proto-table {
+    margin: 1.6em 0;
+    overflow-x: auto;
+    border: 1px solid #1c2632;
+    border-radius: 8px;
+    background: #0c1117;
+  }
+
+  html[data-prose-variant='C'] .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88em;
+    line-height: 1.7;
+  }
+
+  html[data-prose-variant='C'] .prose th {
+    padding: 0.6em 0.9em;
+    border-bottom: 1px solid #1c2632;
+    background: #101823;
+    color: #dbe3ee;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  html[data-prose-variant='C'] .prose td {
+    padding: 0.6em 0.9em;
+    border-top: 1px solid #151d26;
+    color: #c4ccd6;
+  }
+
+  html[data-prose-variant='C'] .prose tbody tr:first-child td {
+    border-top: 0;
+  }
+
+  html[data-prose-variant='C'] .prose tbody tr:nth-child(even) td {
+    background: #0e141b;
+  }
+
+  html[data-prose-variant='C'] .prose img {
+    margin: 1.8em auto;
+    border: 1px solid #1c2632;
+    border-radius: 8px;
+  }
+
+  html[data-prose-variant='C'] .prose hr {
+    margin: 2.4em 0;
+    border: 0;
+    border-top: 1px solid #1c2632;
+  }
+</style>
+
+<script is:inline>
+  // PROTOTYPE — 变体切换 + 目录轨 + 代码语言标签 / 表格包裹 / 标题锚点（仅开发环境）
+  ;(() => {
+    const VARIANTS = [
+      { key: 'A', name: '报刊排印' },
+      { key: 'B', name: '终端手册' },
+      { key: 'C', name: '文档站' },
+      { key: 'D', name: '现状基线' },
+    ]
+    const KEYS = VARIANTS.map((v) => v.key)
+    const prose = document.querySelector('.prose')
+    if (!prose) return
+
+    const label = document.querySelector('[data-proto-label]')
+    const prevButton = document.querySelector('[data-proto-prev]')
+    const nextButton = document.querySelector('[data-proto-next]')
+
+    let current = document.documentElement.dataset.proseVariant || 'A'
+    if (!KEYS.includes(current)) current = 'A'
+    let updateActive = () => {}
+
+    const apply = (key, updateUrl) => {
+      current = key
+      document.documentElement.dataset.proseVariant = key
+      const item = VARIANTS.find((v) => v.key === key)
+      if (label) {
+        label.textContent = `${item.key} · ${item.name}（${KEYS.indexOf(key) + 1}/${KEYS.length}）`
+      }
+      if (updateUrl) {
+        const url = new URL(location.href)
+        url.searchParams.set('variant', key)
+        history.replaceState(null, '', url)
+      }
+      updateActive()
+    }
+
+    const step = (delta) => {
+      const index = KEYS.indexOf(current)
+      apply(KEYS[(index + delta + KEYS.length) % KEYS.length], true)
+    }
+
+    prevButton?.addEventListener('click', () => step(-1))
+    nextButton?.addEventListener('click', () => step(1))
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        (target.matches('input, textarea, select, [contenteditable]') || target.isContentEditable)
+      ) {
+        return
+      }
+      event.preventDefault()
+      step(event.key === 'ArrowRight' ? 1 : -1)
+    })
+
+    const init = () => {
+      // 代码块语言标签（code-copy 模块已把 pre 包进 .code-block）
+      for (const pre of prose.querySelectorAll('pre[data-language]')) {
+        const block = pre.closest('.code-block') ?? pre
+        block.dataset.language = pre.dataset.language
+      }
+
+      // 表格包滚动容器（C 变体同时作为圆角卡片）
+      for (const table of prose.querySelectorAll('table')) {
+        if (table.parentElement?.classList.contains('proto-table')) continue
+        const wrap = document.createElement('div')
+        wrap.className = 'proto-table'
+        table.replaceWith(wrap)
+        wrap.append(table)
+      }
+
+      // 目录轨 + 标题锚点
+      const headings = Array.from(prose.querySelectorAll('h2[id], h3[id]'))
+      const wrapper = prose.closest('article')?.parentElement
+      const toc = document.createElement('nav')
+      toc.className = 'proto-toc'
+      toc.setAttribute('aria-label', '目录（原型）')
+      const tocTitle = document.createElement('p')
+      tocTitle.className = 'proto-toc-title'
+      tocTitle.textContent = '目录'
+      toc.append(tocTitle)
+      const links = []
+      for (const heading of headings) {
+        const link = document.createElement('a')
+        link.href = `#${heading.id}`
+        link.textContent = heading.textContent
+        if (heading.tagName === 'H3') link.classList.add('is-h3')
+        toc.append(link)
+        links.push({ link, heading })
+
+        const anchor = document.createElement('a')
+        anchor.className = 'proto-anchor'
+        anchor.href = `#${heading.id}`
+        anchor.textContent = '#'
+        anchor.setAttribute('aria-hidden', 'true')
+        anchor.tabIndex = -1
+        heading.append(anchor)
+      }
+      if (wrapper && links.length > 0) wrapper.append(toc)
+
+      updateActive = () => {
+        if (links.length === 0) return
+        const offset = 140
+        let active = links[0]
+        for (const item of links) {
+          if (item.heading.getBoundingClientRect().top - offset <= 0) active = item
+          else break
+        }
+        for (const item of links) {
+          item.link.classList.toggle('is-active', item === active)
+        }
+      }
+
+      window.addEventListener('scroll', updateActive, { passive: true })
+      apply(current, false)
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init)
+    } else {
+      init()
+    }
+  })()
+</script>
