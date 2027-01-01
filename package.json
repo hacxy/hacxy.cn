@@ -38,6 +38,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@hacxy/eslint-config": "^0.14.0",
     "@hacxy/prettier-config": "^0.14.0",
     "@playwright/test": "1.61.1",
