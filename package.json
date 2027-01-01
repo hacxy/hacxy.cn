@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:e2e": "E2E_FIXTURES=1 astro build && mkdir -p dist/images/fixtures && cp tests/fixtures/images/*.png dist/images/fixtures/ && playwright test",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -31,6 +32,7 @@
     "@iconify-json/simple-icons": "^1.2.108",
     "astro": "^7.5.5",
     "astro-icon": "^1.2.0",
+    "photoswipe": "^5.4.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -38,6 +40,7 @@
     "@astrojs/check": "^0.9.12",
     "@hacxy/eslint-config": "^0.14.0",
     "@hacxy/prettier-config": "^0.14.0",
+    "@playwright/test": "1.61.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.39.5",

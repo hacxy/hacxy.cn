@@ -2,7 +2,7 @@ import { hacxy } from '@hacxy/eslint-config'
 
 export default [
   {
-    ignores: ['dist/', '.astro/'],
+    ignores: ['dist/', '.astro/', 'test-results/', 'playwright-report/', 'blob-report/'],
   },
   ...hacxy({ react: true, node: true }),
   {
