@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css'
 import { Icon } from 'astro-icon/components'
+import LoadingBar from '../components/LoadingBar.astro'
 import SignatureMark from '../components/SignatureMark.astro'
 import { site } from '../data/site'
 
@@ -42,6 +43,7 @@ const isActive = (href: string) =>
     <title>{title} | {site.profile.name}</title>
   </head>
   <body>
+    <LoadingBar />
     <a class="brand" href="/" aria-label={`${site.profile.name} 首页`}>
       <SignatureMark />
     </a>

@@ -25,10 +25,11 @@
    * 或导航字号 / 行高时必须同步更新此值。
    */
   --header-height: calc(0.9rem * 1.7 + 41px);
-  /* 层级约定：正文 < 顶栏 < 左上角品牌标记 < 抽屉蒙层 */
+  /* 层级约定：正文 < 顶栏 < 左上角品牌标记 < 抽屉蒙层 < 顶部加载进度条 */
   --z-header: 20;
   --z-brand: 30;
   --z-drawer-overlay: 40;
+  --z-progress: 50;
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;

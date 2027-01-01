@@ -1,0 +1,123 @@
+---
+// 顶部全局加载进度条：纯白细线（--color-fg）+ 外发光与拖尾流光。
+// 本站是 MPA，每次页面加载（含站内跳转）都会整页重载，内联脚本按每次加载驱动一次：
+// 先缓动到 90%，window.load 后收尾到 100% 并淡出移除；最短展示 320ms，避免瞬时加载时看不见。
+---
+
+<div class="loading-bar" id="loading-bar" aria-hidden="true">
+  <div class="loading-bar-fill">
+    <div class="loading-bar-shimmer"></div>
+  </div>
+</div>
+
+<script is:inline>
+  ;(() => {
+    const bar = document.getElementById('loading-bar')
+    if (!bar) return
+    const fill = bar.querySelector('.loading-bar-fill')
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const MIN_MS = 320
+    const TRICKLE_MS = reduce ? 600 : 700
+    const FINISH_MS = 180
+    const FADE_MS = 240
+    const t0 = performance.now()
+    let loaded = document.readyState === 'complete'
+    let finishStart = 0
+
+    if (!loaded) {
+      window.addEventListener(
+        'load',
+        () => {
+          loaded = true
+        },
+        { once: true },
+      )
+    }
+
+    const easeOut = (t) => 1 - Math.pow(1 - t, 2.4)
+    const setP = (p) => {
+      fill.style.width = p.toFixed(2) + '%'
+    }
+
+    function step(now) {
+      const t = now - t0
+      // 未加载完或未满最短展示时间：缓动逼近 90%
+      if (!loaded || t < MIN_MS) {
+        setP(90 * easeOut(Math.min(t / TRICKLE_MS, 1)))
+        requestAnimationFrame(step)
+        return
+      }
+      if (!finishStart) finishStart = now
+      const ft = now - finishStart
+      if (ft < FINISH_MS) {
+        setP(90 + 10 * easeOut(ft / FINISH_MS))
+        requestAnimationFrame(step)
+        return
+      }
+      setP(100)
+      bar.classList.add('is-done')
+      setTimeout(() => bar.remove(), FADE_MS + 60)
+    }
+
+    requestAnimationFrame(step)
+  })()
+</script>
+
+<style>
+  .loading-bar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: var(--z-progress);
+    height: 3px;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.24s linear;
+  }
+
+  .loading-bar.is-done {
+    opacity: 0;
+  }
+
+  .loading-bar-fill {
+    position: relative;
+    width: 0;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(90deg, rgba(231, 233, 236, 0.18), var(--color-fg) 65%, #ffffff);
+    box-shadow:
+      0 0 10px rgba(231, 233, 236, 0.75),
+      0 0 26px rgba(231, 233, 236, 0.28);
+  }
+
+  .loading-bar-shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 100%
+    );
+    background-size: 220% 100%;
+    animation: loading-shimmer 0.9s linear infinite;
+  }
+
+  @keyframes loading-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loading-bar-shimmer {
+      animation: none;
+      opacity: 0;
+    }
+  }
+</style>
