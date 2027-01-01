@@ -1,7 +1,8 @@
 ---
 // 顶部全局加载进度条：纯白细线（--color-fg）+ 外发光与拖尾流光。
-// 本站是 MPA，每次页面加载（含站内跳转）都会整页重载，内联脚本按每次加载驱动一次：
-// 先缓动到 90%，window.load 后收尾到 100% 并淡出移除；最短展示 320ms，避免瞬时加载时看不见。
+// 本站是 MPA，每次站内跳转都会整页重载：点击站内链接时在旧页面立刻启动进度条，
+// 并把点击时刻写入 sessionStorage，新页面解析后据此接着跑（不从 0 重播）；
+// 先缓动到 90%，window.load 后收尾到 100% 并淡出；最短展示 320ms，避免瞬时加载时看不见。
 ---
 
 <div class="loading-bar" id="loading-bar" aria-hidden="true">
@@ -19,10 +20,33 @@
     const MIN_MS = 320
     const TRICKLE_MS = reduce ? 600 : 700
     const FINISH_MS = 180
-    const FADE_MS = 240
-    const t0 = performance.now()
+    const NAV_KEY = 'loading-bar:nav-start'
+    const NAV_MAX_AGE = 10_000
+
+    const easeOut = (t) => 1 - Math.pow(1 - t, 2.4)
+    const setP = (p) => {
+      fill.style.width = p.toFixed(2) + '%'
+    }
+
+    // 旧页面点击链接时记下了出发时刻：新页面把这段耗时算进缓动里，衔接旧页面的进度
+    let navStart = 0
+    try {
+      const raw = sessionStorage.getItem(NAV_KEY)
+      if (raw !== null) {
+        sessionStorage.removeItem(NAV_KEY)
+        const ts = Number(raw)
+        const age = Date.now() - ts
+        if (Number.isFinite(ts) && age >= 0 && age < NAV_MAX_AGE) navStart = ts
+      }
+    } catch {
+      // sessionStorage 不可用时退化为普通首屏加载
+    }
+
+    let t0 = navStart ? performance.now() - (Date.now() - navStart) : performance.now()
     let loaded = document.readyState === 'complete'
+    let navigating = false
     let finishStart = 0
+    let rafId = 0
 
     if (!loaded) {
       window.addEventListener(
@@ -34,32 +58,82 @@
       )
     }
 
-    const easeOut = (t) => 1 - Math.pow(1 - t, 2.4)
-    const setP = (p) => {
-      fill.style.width = p.toFixed(2) + '%'
-    }
-
     function step(now) {
+      rafId = 0
       const t = now - t0
-      // 未加载完或未满最短展示时间：缓动逼近 90%
-      if (!loaded || t < MIN_MS) {
-        setP(90 * easeOut(Math.min(t / TRICKLE_MS, 1)))
-        requestAnimationFrame(step)
+      // 正在跳转、未加载完或未满最短展示时间：缓动逼近 90%，不提前收尾
+      if (navigating || !loaded || t < MIN_MS) {
+        setP(90 * easeOut(Math.min(Math.max(t, 0) / TRICKLE_MS, 1)))
+        rafId = requestAnimationFrame(step)
         return
       }
       if (!finishStart) finishStart = now
       const ft = now - finishStart
       if (ft < FINISH_MS) {
         setP(90 + 10 * easeOut(ft / FINISH_MS))
-        requestAnimationFrame(step)
+        rafId = requestAnimationFrame(step)
         return
       }
       setP(100)
       bar.classList.add('is-done')
-      setTimeout(() => bar.remove(), FADE_MS + 60)
     }
 
-    requestAnimationFrame(step)
+    function beginNavigation() {
+      if (navigating) return
+      navigating = true
+      loaded = false
+      finishStart = 0
+      t0 = performance.now()
+      bar.classList.remove('is-done')
+      setP(0)
+      try {
+        sessionStorage.setItem(NAV_KEY, String(Date.now()))
+      } catch {
+        // 忽略存储失败：新页面只是退回从 0 开始
+      }
+      if (!rafId) rafId = requestAnimationFrame(step)
+    }
+
+    // 站内整页跳转的加载反馈从「点击链接」就开始，而不是等新文档解析
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const target = event.target instanceof Element ? event.target : null
+      const link = target ? target.closest('a[href]') : null
+      if (!link) return
+      if (link.target && link.target !== '_self') return
+      if (link.hasAttribute('download')) return
+      let url
+      try {
+        url = new URL(link.href, location.href)
+      } catch {
+        return
+      }
+      if (url.origin !== location.origin) return
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return
+      // 同页锚点只在当前文档内滚动，不是整页重载
+      if (url.pathname === location.pathname && url.search === location.search && url.hash) return
+      beginNavigation()
+    })
+
+    // 从 bfcache 恢复时清掉上次跳转遗留的状态，便于再次点击
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      navigating = false
+      loaded = true
+      finishStart = 0
+      if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      bar.classList.add('is-done')
+      setP(0)
+    })
+
+    if (navStart) {
+      bar.classList.remove('is-done')
+    }
+    rafId = requestAnimationFrame(step)
   })()
 </script>
 
@@ -72,12 +146,17 @@
     z-index: var(--z-progress);
     height: 3px;
     pointer-events: none;
+    visibility: visible;
     opacity: 1;
     transition: opacity 0.24s linear;
   }
 
   .loading-bar.is-done {
+    visibility: hidden;
     opacity: 0;
+    transition:
+      opacity 0.24s linear,
+      visibility 0s linear 0.24s;
   }
 
   .loading-bar-fill {
