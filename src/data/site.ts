@@ -23,7 +23,7 @@ const rawSite = siteSchema.parse({
     name: 'Hacxy',
     role: '开源项目作者 · 视频内容创作者',
     intro:
-      'Hi👋，我是 Hacxy，一名热爱创作的开源项目作者，同时我也会分享一些 AI 工具使用经验和开发经验相关的视频。',
+      'Hi👋，我是 Hacxy，一名热爱创作的开源项目作者，同时我还会分享一些 AI 工具使用经验和开发经验相关的视频。',
     avatar: '/images/avatar.webp',
   },
   contacts: [
